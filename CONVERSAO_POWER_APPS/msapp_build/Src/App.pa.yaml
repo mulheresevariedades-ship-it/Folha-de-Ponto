@@ -1,0 +1,28 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+App:
+  Properties:
+    OnStart: |-
+      =Set(varSessionId, "digep-" & GUID());
+      Set(varCompetencia, Text(Today(), "[$-pt-BR]yyyy-mm"));
+      Set(varReadOnly, false);
+      ClearCollect(colMenu, 
+        Table(
+          {id:1, label:"Início", icon:Icon.Home, screen:scrDashboard},
+          {id:2, label:"Folhas de ponto", icon:Icon.DocumentWithContent, screen:scrFolhas},
+          {id:3, label:"Folhas faltantes", icon:Icon.Document, screen:scrFaltantes},
+          {id:4, label:"Servidores", icon:Icon.People, screen:scrServidores},
+          {id:5, label:"Calendário", icon:Icon.CalendarBlank, screen:scrCalendario},
+          {id:6, label:"Despachos", icon:Icon.Send, screen:scrEnvios},
+          {id:7, label:"Configurações", icon:Icon.Settings, screen:scrConfiguracoes},
+          {id:8, label:"Auditoria", icon:Icon.Clock, screen:scrAuditoria}
+        )
+      )
+    StartScreen: =scrDashboard
+    Theme: =PowerAppsTheme

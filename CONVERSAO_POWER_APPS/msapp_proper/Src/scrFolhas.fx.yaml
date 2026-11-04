@@ -1,0 +1,26 @@
+scrFolhas As screen:
+    Fill: =RGBA(248, 249, 250, 1)
+
+    lblTitle As label:
+        Text: ="Ponto Digital DIGEP - Folhas de Ponto"
+        X: =40
+        Y: =20
+        Width: =400
+        Height: =40
+        Size: =16
+        FontWeight: =FontWeight.Semibold
+        Color: =RGBA(0, 120, 212, 1)
+
+    btnVoltar As button:
+        Text: ="Voltar ao Dashboard"
+        X: =40
+        Y: =80
+        OnSelect: =Navigate(scrDashboard, ScreenTransition.None)
+
+    lblInfo As label:
+        Text: ="Tela de Folhas de Ponto - Integrado com API Ponto Digital DIGEP"
+        X: =40
+        Y: =150
+        Width: =600
+        Height: =40
+```

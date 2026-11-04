@@ -1,0 +1,125 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrFolhas:
+    Properties:
+      Fill: =RGBA(248, 249, 250, 1)
+      LoadingSpinnerColor: =RGBA(0, 120, 212, 1)
+    Children:
+      - HeaderContainer:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =80
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - lblTitulo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Ponto Digital DIGEP"
+                  X: =30
+                  Y: =20
+                  Width: =300
+                  Height: =40
+                  Size: =18
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(0, 120, 212, 1)
+      - MenuContainer:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Parent.Height - 80
+            Width: =280
+            X: =0
+            Y: =80
+            BorderColor: =RGBA(230, 230, 230, 1)
+            BorderThickness: =1
+          Children:
+            - galMenu:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  Items: =colMenu
+                  X: =10
+                  Y: =20
+                  Width: =260
+                  Height: =Parent.Height - 40
+                  TemplateSize: =50
+                Children:
+                  - btnMenu:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        Fill: =If(ThisItem.screen = App.ActiveScreen, RGBA(0, 120, 212, 0.1), RGBA(0,0,0,0))
+                        Width: =Parent.TemplateWidth
+                        Height: =Parent.TemplateHeight
+                        OnSelect: =Navigate(ThisItem.screen)
+                  - icoMenu:
+                      Control: Icon@2.5.0
+                      Properties:
+                        Icon: =ThisItem.icon
+                        X: =15
+                        Y: =10
+                        Width: =30
+                        Height: =30
+                        Color: =If(ThisItem.screen = App.ActiveScreen, RGBA(0, 120, 212, 1), RGBA(80, 80, 80, 1))
+                        OnSelect: =Select(Parent)
+                  - lblMenu:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.label
+                        X: =55
+                        Y: =10
+                        Width: =195
+                        Height: =30
+                        Color: =If(ThisItem.screen = App.ActiveScreen, RGBA(0, 120, 212, 1), RGBA(50, 50, 50, 1))
+                        FontWeight: =If(ThisItem.screen = App.ActiveScreen, FontWeight.Semibold, FontWeight.Normal)
+                        OnSelect: =Select(Parent)
+      - ContentContainer:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(248, 249, 250, 1)
+            Height: =Parent.Height - 80
+            Width: =Parent.Width - 280
+            X: =280
+            Y: =80
+          Children:
+            - lblPageTitle:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Folhas de Ponto"
+                  X: =30
+                  Y: =30
+                  Width: =400
+                  Height: =40
+                  Size: =24
+                  FontWeight: =FontWeight.Semibold
+            - lblPageDesc:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Upload em lote, OCR, revisão e arquivamento de folhas de ponto"
+                  X: =30
+                  Y: =70
+                  Width: =600
+                  Height: =30
+                  Color: =RGBA(100, 100, 100, 1)
+            - lblInfo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Configure o Conector Personalizado para conectar à API do Ponto Digital DIGEP"
+                  X: =30
+                  Y: =150
+                  Width: =700
+                  Height: =40
+                  Color: =RGBA(100, 100, 100, 1)
+                  Wrap: =true

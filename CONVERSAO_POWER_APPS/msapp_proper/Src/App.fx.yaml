@@ -1,0 +1,23 @@
+App As appinfo:
+    OnStart: |-
+        =Set(varBaseUrl, "");
+        Set(varSessionId, "digep-" & GUID());
+        Set(varCompetencia, Text(Today(), "[$-pt-BR]yyyy-mm"));
+        Set(varReadOnly, true);
+        ClearCollect(colCompetencias, 'Ponto Digital DIGEP API'.ListCompetencies())
+    StartScreen: =scrDashboard
+
+Components:
+NumberOfComponents: 0
+ComponentDefinitions:
+  {}
+
+Packages:
+NumberOfPackages: 0
+PackageDefinitions:
+  {}
+DataSources:
+  {}
+     
+Theme: =PowerAppsTheme
+```

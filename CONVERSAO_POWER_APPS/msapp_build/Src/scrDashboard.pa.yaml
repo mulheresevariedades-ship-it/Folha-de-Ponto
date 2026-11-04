@@ -1,0 +1,267 @@
+# ************************************************************************************************
+# Warning: YAML source code for Canvas Apps should only be used to review changes made within Power Apps Studio and for minor edits (Preview).
+# Use the maker portal to create and edit your Power Apps.
+# 
+# The schema file for Canvas Apps is available at https://go.microsoft.com/fwlink/?linkid=2304907
+# 
+# For more information, visit https://go.microsoft.com/fwlink/?linkid=2292623
+# ************************************************************************************************
+Screens:
+  scrDashboard:
+    Properties:
+      Fill: =RGBA(248, 249, 250, 1)
+      LoadingSpinnerColor: =RGBA(0, 120, 212, 1)
+    Children:
+      - HeaderContainer:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =80
+            Width: =Parent.Width
+            X: =0
+            Y: =0
+          Children:
+            - lblTitulo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Ponto Digital DIGEP"
+                  X: =30
+                  Y: =20
+                  Width: =300
+                  Height: =40
+                  Size: =18
+                  FontWeight: =FontWeight.Semibold
+                  Color: =RGBA(0, 120, 212, 1)
+            - lblSubtitulo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="UnDF · DIGEP - Sistema de Folhas de Ponto"
+                  X: =30
+                  Y: =50
+                  Width: =400
+                  Height: =20
+                  Size: =10
+                  Color: =RGBA(100, 100, 100, 1)
+      - MenuContainer:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(255, 255, 255, 1)
+            Height: =Parent.Height - 80
+            Width: =280
+            X: =0
+            Y: =80
+            BorderColor: =RGBA(230, 230, 230, 1)
+            BorderThickness: =1
+          Children:
+            - galMenu:
+                Control: Gallery@2.15.0
+                Variant: Vertical
+                Properties:
+                  Items: =colMenu
+                  X: =10
+                  Y: =20
+                  Width: =260
+                  Height: =Parent.Height - 40
+                  TemplateSize: =50
+                Children:
+                  - btnMenu:
+                      Control: Rectangle@2.3.0
+                      Properties:
+                        Fill: =If(ThisItem.screen = App.ActiveScreen, RGBA(0, 120, 212, 0.1), RGBA(0,0,0,0))
+                        Width: =Parent.TemplateWidth
+                        Height: =Parent.TemplateHeight
+                        OnSelect: =Navigate(ThisItem.screen)
+                  - icoMenu:
+                      Control: Icon@2.5.0
+                      Properties:
+                        Icon: =ThisItem.icon
+                        X: =15
+                        Y: =10
+                        Width: =30
+                        Height: =30
+                        Color: =If(ThisItem.screen = App.ActiveScreen, RGBA(0, 120, 212, 1), RGBA(80, 80, 80, 1))
+                        OnSelect: =Select(Parent)
+                  - lblMenu:
+                      Control: Label@2.5.1
+                      Properties:
+                        Text: =ThisItem.label
+                        X: =55
+                        Y: =10
+                        Width: =195
+                        Height: =30
+                        Color: =If(ThisItem.screen = App.ActiveScreen, RGBA(0, 120, 212, 1), RGBA(50, 50, 50, 1))
+                        FontWeight: =If(ThisItem.screen = App.ActiveScreen, FontWeight.Semibold, FontWeight.Normal)
+                        OnSelect: =Select(Parent)
+      - ContentContainer:
+          Control: GroupContainer@1.5.0
+          Variant: ManualLayout
+          Properties:
+            Fill: =RGBA(248, 249, 250, 1)
+            Height: =Parent.Height - 80
+            Width: =Parent.Width - 280
+            X: =280
+            Y: =80
+          Children:
+            - lblPageTitle:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Visão Geral - Dashboard"
+                  X: =30
+                  Y: =30
+                  Width: =400
+                  Height: =40
+                  Size: =24
+                  FontWeight: =FontWeight.Semibold
+            - lblPageDesc:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Acompanhamento mensal de folhas de ponto"
+                  X: =30
+                  Y: =70
+                  Width: =500
+                  Height: =30
+                  Color: =RGBA(100, 100, 100, 1)
+            - CardRecebidas:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  X: =30
+                  Y: =120
+                  Width: =250
+                  Height: =130
+                  BorderColor: =RGBA(230, 230, 230, 1)
+                  BorderThickness: =1
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+            - lblCard1:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Folhas recebidas"
+                  X: =50
+                  Y: =135
+                  Width: =210
+                  Height: =25
+                  Color: =RGBA(100, 100, 100, 1)
+            - lblCard1Val:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="0"
+                  X: =50
+                  Y: =170
+                  Width: =210
+                  Height: =60
+                  Size: =36
+                  FontWeight: =FontWeight.Bold
+            - CardReconhecidas:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  X: =300
+                  Y: =120
+                  Width: =250
+                  Height: =130
+                  BorderColor: =RGBA(230, 230, 230, 1)
+                  BorderThickness: =1
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+            - lblCard2:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Reconhecidas"
+                  X: =320
+                  Y: =135
+                  Width: =210
+                  Height: =25
+                  Color: =RGBA(100, 100, 100, 1)
+            - lblCard2Val:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="0"
+                  X: =320
+                  Y: =170
+                  Width: =210
+                  Height: =60
+                  Size: =36
+                  FontWeight: =FontWeight.Bold
+            - CardRevisao:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  X: =570
+                  Y: =120
+                  Width: =250
+                  Height: =130
+                  BorderColor: =RGBA(230, 230, 230, 1)
+                  BorderThickness: =1
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+            - lblCard3:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Em conferência"
+                  X: =590
+                  Y: =135
+                  Width: =210
+                  Height: =25
+                  Color: =RGBA(100, 100, 100, 1)
+            - lblCard3Val:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="0"
+                  X: =590
+                  Y: =170
+                  Width: =210
+                  Height: =60
+                  Size: =36
+                  FontWeight: =FontWeight.Bold
+            - CardArquivadas:
+                Control: Rectangle@2.3.0
+                Properties:
+                  Fill: =RGBA(255, 255, 255, 1)
+                  X: =840
+                  Y: =120
+                  Width: =250
+                  Height: =130
+                  BorderColor: =RGBA(230, 230, 230, 1)
+                  BorderThickness: =1
+                  RadiusBottomLeft: =8
+                  RadiusBottomRight: =8
+                  RadiusTopLeft: =8
+                  RadiusTopRight: =8
+            - lblCard4:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Arquivadas"
+                  X: =860
+                  Y: =135
+                  Width: =210
+                  Height: =25
+                  Color: =RGBA(100, 100, 100, 1)
+            - lblCard4Val:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="0"
+                  X: =860
+                  Y: =170
+                  Width: =210
+                  Height: =60
+                  Size: =36
+                  FontWeight: =FontWeight.Bold
+            - lblInfo:
+                Control: Label@2.5.1
+                Properties:
+                  Text: ="Sistema Ponto Digital DIGEP - Conectado via API. Configure o Conector Personalizado com a URL da sua API."
+                  X: =30
+                  Y: =280
+                  Width: =800
+                  Height: =40
+                  Color: =RGBA(100, 100, 100, 1)
+                  Wrap: =true

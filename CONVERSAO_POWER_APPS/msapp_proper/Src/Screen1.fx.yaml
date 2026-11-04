@@ -1,0 +1,108 @@
+scrDashboard As screen:
+    Fill: =RGBA(248, 249, 250, 1)
+    OnVisible: |-
+        =ClearCollect(colDashboard, 'Ponto Digital DIGEP API'.GetDashboard({competency: varCompetencia}))
+
+    lblTitle As label:
+        Text: ="Ponto Digital DIGEP"
+        X: =40
+        Y: =20
+        Width: =300
+        Height: =40
+        Size: =16
+        FontWeight: =FontWeight.Semibold
+        Color: =RGBA(0, 120, 212, 1)
+
+    lblSubtitle As label:
+        Text: ="UnDF · DIGEP"
+        X: =40
+        Y: =60
+        Width: =200
+        Height: =30
+        Size: =10
+        Color: =RGBA(100, 100, 100, 1)
+
+    galMenu As gallery.galleryVertical:
+        Items: |-
+            =Table(
+                {Tela: scrDashboard, Texto: "Início", Icone: Icon.Home},
+                {Tela: scrFolhas, Texto: "Folhas de ponto", Icone: Icon.DocumentWithContent},
+                {Tela: scrFaltantes, Texto: "Folhas faltantes", Icone: Icon.Document},
+                {Tela: scrServidores, Texto: "Servidores", Icone: Icon.People},
+                {Tela: scrCalendario, Texto: "Calendário", Icone: Icon.CalendarBlank},
+                {Tela: scrEnvios, Texto: "Despachos", Icone: Icon.Send},
+                {Tela: scrConfiguracoes, Texto: "Configurações", Icone: Icon.Settings},
+                {Tela: scrAuditoria, Texto: "Auditoria", Icone: Icon.Clock}
+            )
+        X: =40
+        Y: =120
+        Width: =250
+        Height: =600
+        TemplateSize: =50
+        OnSelect: =Navigate(ThisItem.Tela, ScreenTransition.None)
+
+        Rectangle1 As rectangle:
+            X: =0
+            Y: =0
+            Width: =250
+            Height: =50
+            Fill: =If(ThisItem.IsSelected, RGBA(0, 120, 212, 0.1), RGBA(0,0,0,0))
+            OnSelect: =Select(Parent)
+
+        Icon1 As icon:
+            Icon: =ThisItem.Icone
+            X: =10
+            Y: =10
+            Width: =30
+            Height: =30
+            Color: =If(ThisItem.IsSelected, RGBA(0, 120, 212, 1), RGBA(100, 100, 100, 1))
+            OnSelect: =Select(Parent)
+
+        Label1 As label:
+            Text: =ThisItem.Texto
+            X: =50
+            Y: =10
+            Width: =190
+            Height: =30
+            Color: =If(ThisItem.IsSelected, RGBA(0, 120, 212, 1), RGBA(50, 50, 50, 1))
+            OnSelect: =Select(Parent)
+
+    lblDashboard As label:
+        Text: ="Dashboard"
+        X: =320
+        Y: =120
+        Width: =200
+        Height: =40
+        Size: =20
+        FontWeight: =FontWeight.Semibold
+
+    rectCard1 As rectangle:
+        X: =320
+        Y: =180
+        Width: =220
+        Height: =120
+        Fill: =RGBA(255, 255, 255, 1)
+        BorderColor: =RGBA(200, 200, 200, 1)
+        BorderThickness: =1
+        RadiusBottomLeft: =8
+        RadiusBottomRight: =8
+        RadiusTopLeft: =8
+        RadiusTopRight: =8
+
+    lblCard1Title As label:
+        Text: ="Folhas recebidas"
+        X: =340
+        Y: =190
+        Width: =180
+        Height: =25
+        Color: =RGBA(100, 100, 100, 1)
+
+    lblCard1Value As label:
+        Text: =If(CountRows(colDashboard)>0, First(colDashboard).total, 0)
+        X: =340
+        Y: =220
+        Width: =180
+        Height: =50
+        Size: =32
+        FontWeight: =FontWeight.Bold
+```
