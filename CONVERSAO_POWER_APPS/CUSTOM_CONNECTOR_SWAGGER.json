@@ -1,0 +1,339 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Ponto Digital DIGEP API",
+    "description": "Conector personalizado para integração com a API do Ponto Digital DIGEP. Mantém todas as funcionalidades: folhas de ponto, OCR, processamento em lote, servidores, calendário, despachos e auditoria.",
+    "version": "1.0.0"
+  },
+  "host": "{apiBaseUrl}",
+  "basePath": "/api",
+  "schemes": [
+    "https"
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "HealthCheck",
+        "summary": "Health Check",
+        "description": "Verificação de saúde da API",
+        "x-ms-summary": "Verificar saúde",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "operationId": "GetDashboard",
+        "summary": "Obter métricas do dashboard",
+        "description": "Resumo da competência com métricas de folhas",
+        "x-ms-summary": "Dashboard",
+        "tags": [
+          "Operações"
+        ],
+        "parameters": [
+          {
+            "name": "competency",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "x-ms-summary": "Competência (AAAA-MM)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "total": {
+                  "type": "integer"
+                },
+                "recognized": {
+                  "type": "integer"
+                },
+                "review": {
+                  "type": "integer"
+                },
+                "low_confidence": {
+                  "type": "integer"
+                },
+                "archived": {
+                  "type": "integer"
+                },
+                "recognition_rate": {
+                  "type": "integer"
+                },
+                "dispatch_pending": {
+                  "type": "integer"
+                },
+                "dispatch_sent": {
+                  "type": "integer"
+                },
+                "dispatch_error": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/competencies": {
+      "get": {
+        "operationId": "ListCompetencies",
+        "summary": "Listar competências",
+        "description": "Competências com folhas arquivadas",
+        "x-ms-summary": "Listar competências",
+        "tags": [
+          "Operações"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "competency": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/timesheets": {
+      "get": {
+        "operationId": "ListTimesheets",
+        "summary": "Listar folhas de ponto",
+        "description": "Lista folhas com filtros opcionais",
+        "x-ms-summary": "Listar folhas",
+        "tags": [
+          "Folhas"
+        ],
+        "parameters": [
+          {
+            "name": "competency",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                },
+                "total": {
+                  "type": "integer"
+                },
+                "limit": {
+                  "type": "integer"
+                },
+                "offset": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/employees": {
+      "get": {
+        "operationId": "ListEmployees",
+        "summary": "Listar servidores",
+        "description": "Lista e pesquisa servidores",
+        "x-ms-summary": "Listar servidores",
+        "tags": [
+          "Servidores"
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "type": "integer"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "CreateEmployee",
+        "summary": "Criar servidor",
+        "description": "Cadastra um servidor",
+        "x-ms-summary": "Criar servidor",
+        "tags": [
+          "Servidores"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/lock": {
+      "get": {
+        "operationId": "GetLockState",
+        "summary": "Estado da trava",
+        "description": "Consulta o aviso de concorrência",
+        "x-ms-summary": "Consultar trava",
+        "tags": [
+          "Trava"
+        ],
+        "parameters": [
+          {
+            "name": "sessionId",
+            "in": "query",
+            "required": true,
+            "type": "string"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "/lock/heartbeat": {
+      "post": {
+        "operationId": "HeartbeatLock",
+        "summary": "Renovar trava",
+        "description": "Renova a sessão de edição",
+        "x-ms-summary": "Renovar trava",
+        "tags": [
+          "Trava"
+        ],
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "sessionId": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "schema": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {},
+  "parameters": {},
+  "responses": {},
+  "securityDefinitions": {},
+  "security": [],
+  "tags": []
+}

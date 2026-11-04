@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<environmentvariabledefinitions>
+  <environmentvariabledefinition schemaname="digep_PontoDigitalAPIBaseUrl">
+    <defaultvalue></defaultvalue>
+    <description default="URL base da API do Ponto Digital DIGEP (ex: https://seu-dominio.gov.br). Não incluir /api no final."></description>
+    <displayname default="Ponto Digital API Base URL"></displayname>
+    <introducedversion>1.0.0.0</introducedversion>
+    <iscustomizable>1</iscustomizable>
+    <isrequired>0</isrequired>
+    <secretstore>0</secretstore>
+    <type>100000000</type>
+  </environmentvariabledefinition>
+</environmentvariabledefinitions>

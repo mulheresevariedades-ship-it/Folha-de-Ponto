@@ -1,0 +1,22 @@
+{
+  "properties": {
+    "connectionParameters": {
+      "apiBaseUrl": {
+        "type": "string",
+        "uiDefinition": {
+          "displayName": "URL Base da API",
+          "description": "URL base da API do Ponto Digital DIGEP (ex: https://api.exemplo.gov.br)",
+          "tooltip": "Informe a URL completa onde a API está hospedada",
+          "constraints": {
+            "required": "true",
+            "tabIndex": 2
+          }
+        }
+      }
+    },
+    "iconBrandColor": "#0078D4",
+    "capabilities": [],
+    "publisher": "DIGEP/MRE",
+    "stackOwner": "DIGEP/MRE"
+  }
+}
