@@ -89,14 +89,19 @@ router.post("/lock/release", async (req, res, next): Promise<void> => {
 	}
 });
 
-export const requireDemoLease: RequestHandler = async (req, res, next): Promise<void> => {
+/**
+ * Trava de operação de verdade (não só da demonstração): toda gravação exige
+ * que a sessão do cabeçalho `x-demo-session` detenha o lease. O nome do
+ * cabeçalho é histórico e foi mantido para não quebrar o conector do Power Apps.
+ */
+export const requireOperationLease: RequestHandler = async (req, res, next): Promise<void> => {
 	if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method.toUpperCase())) {
 		next();
 		return;
 	}
 	const sessionId = readSessionId(req.header("x-demo-session"));
 	if (!sessionId) {
-		res.status(428).json({ message: "A sessão de demonstração ainda não está ativa." });
+		res.status(428).json({ message: "A sessão de edição ainda não está ativa." });
 		return;
 	}
 	try {

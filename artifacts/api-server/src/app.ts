@@ -1,8 +1,8 @@
 import express, { type Express } from "express";
-import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { accessKeyGuard, corsPolicy } from "./lib/access-control";
 
 const app: Express = express();
 
@@ -25,10 +25,10 @@ app.use(
     },
   }),
 );
-app.use(cors());
+app.use(corsPolicy());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use("/api", router);
+app.use("/api", accessKeyGuard(), router);
 
 export default app;

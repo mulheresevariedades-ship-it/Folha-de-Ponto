@@ -25,10 +25,19 @@ Variáveis de ambiente:
 - `PORT` — porta da API. Obrigatória no servidor real, opcional na demo.
 - `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_ENDPOINT`, `S3_REGION` —
   quando presentes, os PDFs vão para um bucket S3-compatível em vez do disco.
+- `PONTO_ACCESS_KEY` — opcional. Quando definida, toda a `/api` (exceto
+  `/api/healthz`) exige essa chave via HTTP Basic: o navegador pede uma vez
+  (qualquer usuário, a chave como senha). **Defina sempre que a API ficar
+  exposta na internet**, como na Vercel. No Power Apps, configure o conector
+  com "Autenticação básica".
+- `CORS_ORIGINS` — opcional, lista separada por vírgula. Sem ela o CORS fica
+  desligado: a interface é sempre servida pela mesma origem da API.
 
 ### Vercel
 
-Defina `DATABASE_URL` e `SESSION_SECRET` em Settings → Environment Variables. O
+Defina `DATABASE_URL`, `SESSION_SECRET` e `PONTO_ACCESS_KEY` em Settings →
+Environment Variables. Sem `PONTO_ACCESS_KEY`, qualquer pessoa com o endereço
+lê os dados dos servidores e dispara e-mails. O
 `vercel.json` redireciona `/api/*` para a função `api/index.js`, que carrega o
 bundle ESM `artifacts/api-server/dist/app.mjs`.
 
@@ -68,7 +77,9 @@ rede abrem apenas o navegador.
 - **A fachada `db` é um proxy.** `lib/db` exporta um único `db` que delega para
   o driver ativo. O padrão é `pg` + `DATABASE_URL`; o modo portátil registra um
   PGlite em arquivo no boot. Nenhuma rota conhece a diferença.
-- **A trava de operação é global e tem TTL.** Uma única linha em
+- **A trava de operação é global e tem TTL** (`requireOperationLease`; o
+  cabeçalho `x-demo-session` tem nome histórico, mas vale para a API real). Cada
+  aba do navegador é uma sessão própria (`sessionStorage`). Uma única linha em
   `operation_locks` (id 1) com lease de 30 s, renovada por heartbeat. Uma
   segunda estação que tenta gravar recebe 423; sem sessão ativa, 428.
 - **O PGlite não trava entre processos.** Duas máquinas gravando no mesmo

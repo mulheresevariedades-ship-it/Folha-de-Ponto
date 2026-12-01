@@ -69,10 +69,12 @@ function AppFrame() {
   const [toast, setToast] = useState('');
   const [competency, setCompetency] = useState(monthNow());
   const [sessionId] = useState(() => {
-    const existing = localStorage.getItem('digep-session-id');
+    // sessionStorage: cada aba é uma sessão própria, então duas abas do mesmo
+    // navegador não gravam ao mesmo tempo sob a mesma trava.
+    const existing = sessionStorage.getItem('digep-session-id');
     if (existing) return existing;
     const id = `digep-${crypto.randomUUID()}`;
-    localStorage.setItem('digep-session-id', id);
+    sessionStorage.setItem('digep-session-id', id);
     return id;
   });
   const lockParams = { sessionId };
