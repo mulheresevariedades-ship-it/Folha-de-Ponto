@@ -135,7 +135,7 @@ jobs:
       - name: Publicar artefato
         uses: actions/upload-artifact@v4
         with:
-          name: Ponto-Digital-Windows-v1.0.2
+          name: Ponto-Digital-Windows-v1.0.3
           path: |
             dist-installer/Ponto-Digital-Setup-*.exe
             dist-installer/Ponto-Digital-Windows-v*.zip

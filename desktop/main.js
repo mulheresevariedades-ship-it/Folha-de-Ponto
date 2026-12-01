@@ -163,6 +163,22 @@ function openMainWindow(port) {
 		if (/^https?:/i.test(url)) void shell.openExternal(url);
 	});
 	mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+		// "Abrir em nova aba" do PDF usa um blob: da própria interface. Ele só
+		// existe nesta sessão, então abre numa janela do aplicativo, não no
+		// navegador padrão.
+		if (url.startsWith(`blob:${origin}/`)) {
+			return {
+				action: "allow",
+				overrideBrowserWindowOptions: {
+					width: 1000,
+					height: 800,
+					title: "Ponto Digital — PDF",
+					icon: iconPath(),
+					autoHideMenuBar: true,
+					webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+				},
+			};
+		}
 		if (/^https?:/i.test(url)) void shell.openExternal(url);
 		return { action: "deny" };
 	});

@@ -96,6 +96,15 @@ const handle = await openPortableDatabase({
 	migrationsFolder,
 });
 
+// A trava de edição que sobrou da última execução não tem mais dono: o PGlite
+// recusa uma segunda abertura deste banco, então nenhuma estação pode estar
+// usando o servidor anterior. Sem isto, fechar e reabrir o aplicativo deixava
+// "Sistema em uso por outro usuário" por até 30 s.
+{
+	const { db, operationLocks } = await import("@workspace/db");
+	await db.update(operationLocks).set({ ownerSessionId: null, expiresAt: null, updatedAt: new Date() });
+}
+
 const { default: app } = await import("./app");
 const { logger } = await import("./lib/logger");
 const { serveFrontend } = await import("./lib/static-frontend");

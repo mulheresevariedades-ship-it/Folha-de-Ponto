@@ -109,11 +109,23 @@ function AppFrame() {
       void queryClient.invalidateQueries({ queryKey: lockKey });
     };
     const onVisible = () => { if (document.visibilityState === 'visible') recover(); };
+    // Fechar a aba/janela não desmonta o React: sem isto a trava ficava presa
+    // por até 30 s e quem abrisse em seguida via "Sistema em uso".
+    const onPageHide = (event: PageTransitionEvent) => {
+      if (event.persisted) return;
+      try {
+        navigator.sendBeacon('/api/lock/release', new Blob([JSON.stringify({ sessionId })], { type: 'application/json' }));
+      } catch {
+        // O lease expira sozinho em 30 s.
+      }
+    };
     beat();
     const timer = window.setInterval(beat, 10000);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', recover);
+    window.addEventListener('pagehide', onPageHide);
     return () => {
+      window.removeEventListener('pagehide', onPageHide);
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', recover);

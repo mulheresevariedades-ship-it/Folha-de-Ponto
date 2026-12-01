@@ -1,87 +1,167 @@
-# Folha-de-Ponto
+# Ponto Digital DIGEP — Folha de Ponto
 
-## Baixar e usar no Windows (passo a passo)
+Sistema da DIGEP/UnDF para **receber, conferir, arquivar e despachar as folhas
+de ponto** dos servidores. Ele roda como um aplicativo do Windows: instala com
+um `.exe`, funciona **sem internet** e guarda tudo num banco local — não é
+preciso instalar PostgreSQL nem nenhum outro programa.
 
-Esta é a forma mais simples de testar em casa. **Você não precisa de Git, Node
-nem terminal** — o instalador pronto fica na página de Releases do GitHub (o Git
-guarda apenas o código-fonte).
+O que o sistema faz:
 
-### 1. Baixar os arquivos
+- **Servidores:** cadastro manual (incluir, editar, desativar, reativar) e
+  importação por planilha `.xlsx`/`.xls` com prévia ("X novos, Y atualizados,
+  Z duplicados") antes de gravar; busca por nome, matrícula ou CPF.
+- **Calendário acadêmico:** feriados, recessos e pontos facultativos, por
+  planilha (`Data` | `Especificação`) ou manualmente.
+- **Gerar folha em PDF:** a folha do mês de cada servidor, já com fins de semana
+  e as datas do calendário na coluna *Observação*.
+- **Receber folhas preenchidas (PDF):** um ou vários PDFs por vez; o sistema lê
+  nome, matrícula e competência (pelo texto do PDF ou por **OCR**, se for
+  digitalizado), separa as páginas e arquiva no padrão
+  `Folhas_AAAA-MM/Nome_do_Servidor-AAAA-MM.pdf`. Duplicadas são detectadas; a
+  versão substituída é guardada como `_OLD_AAAAMMDD-HHMMSS`.
+- **Conferência:** revisão humana de cada folha (confirmar, corrigir, rejeitar).
+- **Folhas faltantes:** quem ainda não entregou a folha do mês.
+- **Despachos:** envio por e-mail das folhas de quem acumula cargo, com
+  histórico de sucesso/erro e reenvio dos que falharam (SMTP configurável).
+- **Auditoria:** registro de todas as operações.
+- **Trava de uso:** só uma pessoa grava por vez; as outras veem "Sistema em uso
+  por outro usuário".
 
-1. Abra: https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/latest
-2. Na seção **Assets**, baixe os três arquivos:
-   - `Ponto-Digital-Setup-1.0.0.exe` — instalador (~161 MB)
-   - `Ponto-Digital-teste.cer` — certificado de teste
-   - `Ponto-Digital-Setup-1.0.0.exe.sha256` — hash para conferir o download
-3. Deixe os três na pasta `Downloads`.
+> **Sem login, de propósito.** O requisito 5.2 do projeto pede acesso livre (uso
+> na rede interna da DIGEP). Por isso não há tela de login nem cadastro de
+> usuários do sistema. A folha é preenchida à mão pelo servidor; o sistema não
+> registra entrada/saída nem calcula horas — ele cuida do recebimento,
+> conferência, arquivo e envio das folhas.
 
-### 2. Conferir o download (recomendado)
+## Tecnologias
 
-Abra o PowerShell e rode:
-
-```powershell
-$sha = (Get-Content "$env:USERPROFILE\Downloads\Ponto-Digital-Setup-1.0.0.exe.sha256").Split()[0]
-(Get-FileHash "$env:USERPROFILE\Downloads\Ponto-Digital-Setup-1.0.0.exe" -Algorithm SHA256).Hash.ToLower() -eq $sha
-```
-
-O resultado deve ser `True`. O hash esperado é:
-
-```text
-0ea13b59c009da6003788ea3934aec9e7212ae6bc99787046bd0e5591cd9df5e
-```
-
-### 3. Confiar no certificado de teste (opcional)
-
-O instalador é assinado com um certificado **de teste** (não é de uma autoridade
-certificadora). Sem instalar o `.cer`, o Windows mostra "editor desconhecido".
-
-1. Dê duplo clique em `Ponto-Digital-teste.cer`.
-2. **Instalar Certificado** → **Usuário atual** → **Avançar**.
-3. Marque **Colocar todos os certificados no repositório a seguir** → **Procurar**.
-4. Escolha **Autoridades de Certificação Raiz Confiáveis** → **OK** → **Avançar** → **Concluir**.
-5. Confirme o aviso de segurança.
-6. (Opcional) Repita o processo escolhendo **Editores Confiáveis**.
-
-Só faça isso se baixou os arquivos do link oficial acima. Esse certificado serve
-apenas para esta versão de teste.
-
-### 4. Instalar
-
-1. Dê duplo clique em `Ponto-Digital-Setup-1.0.0.exe`.
-2. Se aparecer **"O Windows protegeu o computador"**, clique em **Mais informações** → **Executar assim mesmo**.
-3. A instalação é **por usuário** e não pede senha de administrador. Pode manter a pasta sugerida.
-4. Ao terminar, o app abre sozinho. Se não abrir, use o atalho **Ponto Digital**.
-
-### 5. Usar
-
-- Atalho **Ponto Digital** na Área de Trabalho e no Menu Iniciar.
-- A primeira abertura leva alguns segundos (tela de splash).
-- Feche a janela para encerrar; o backend para junto e libera o banco.
-- Funciona **offline**: banco local, OCR e PDF não dependem de internet.
-- Dados: `%LOCALAPPDATA%\PontoDigital\data`
-- Logs: `%LOCALAPPDATA%\PontoDigital\logs\launcher.log`
-
-### 6. Desinstalar
-
-**Configurações → Aplicativos → Ponto Digital → Desinstalar**.
-Os dados em `%LOCALAPPDATA%\PontoDigital\data` são preservados; apague a pasta
-manualmente se quiser remover tudo.
-
-### Se algo não funcionar
-
-| Sintoma | O que fazer |
+| Camada | Tecnologia |
 | --- | --- |
-| "O Windows protegeu o computador" | **Mais informações** → **Executar assim mesmo** |
-| "Editor desconhecido" | Instale o `.cer` (passo 3) ou prossiga |
-| "Acesso negado" ou "bloqueado por política" | Política corporativa (WDAC/App Control). Teste em outro PC ou peça liberação ao TI |
-| Smart App Control bloqueia o app | O Windows pode impedir apps sem reputação. Teste em outro PC ou avalie desativar o Smart App Control (não é possível reativar sem reinstalar o Windows) |
-| Antivírus reclama do instalador | Versão de teste com certificado interno; permita o arquivo |
-| App não abre | Veja `%LOCALAPPDATA%\PontoDigital\logs\launcher.log` |
-| Porta ocupada | O app tenta 8080–8084 e depois uma porta livre automaticamente |
+| Interface | React 19 + Vite + TypeScript |
+| API | Node.js 24 + Express 5 + TypeScript (bundle ESM com esbuild) |
+| Banco | PostgreSQL via Drizzle ORM; no aplicativo, **PGlite** (o mesmo PostgreSQL compilado em WASM, gravando em arquivo) |
+| PDF | `pdf-lib` (gerar), leitor de texto próprio, `pdfium` (WASM) para imagens |
+| OCR | `tesseract.js` (WASM) com modelos `por`/`eng` embutidos |
+| Aplicativo Windows | Electron 45 + instalador NSIS (electron-builder) |
+| Contrato da API | OpenAPI → hooks React Query e schemas Zod (Orval) |
 
-### Baixar pelo Git (opcional, para desenvolvedores)
+## Arquitetura
 
-O Git **não** contém o instalador. Se quiser compilar a partir do código:
+```
+┌──────────────── Ponto Digital (Electron) ────────────────┐
+│  janela do app ──► http://127.0.0.1:8080  (interface)    │
+│        │                                                  │
+│        ▼                                                  │
+│  backend portátil (Node embutido: runtime\node.exe)      │
+│   ├─ API Express  /api/...                                │
+│   ├─ PGlite  ──► %LOCALAPPDATA%\PontoDigital\data\banco   │
+│   ├─ PDFs    ──► %LOCALAPPDATA%\PontoDigital\data\...     │
+│   └─ OCR (tesseract.js + modelos locais)                  │
+└──────────────────────────────────────────────────────────┘
+```
+
+1. O atalho abre o Electron, que mostra uma tela de abertura.
+2. O Electron escolhe uma porta livre (8080–8084, ou outra livre), inicia o
+   backend com o Node embutido e espera ele responder.
+3. A janela carrega a interface servida pelo próprio backend.
+4. Ao fechar a janela, o Electron pede ao backend que feche o banco e libere a
+   trava, e só então encerra.
+
+O mesmo backend também roda sem o Electron (modo portátil, `Iniciar-Ponto.bat`)
+ou na nuvem com PostgreSQL. Detalhes técnicos estão em `replit.md` e nas seções
+de referência abaixo.
+
+## Requisitos mínimos
+
+Para **usar** (computador ou VM):
+
+- Windows 10 de 64 bits (x64), atualizado. Windows 11 também funciona.
+- 4 GB de RAM (recomendado para a VM; o app usa cerca de 300–500 MB).
+- 1 GB livre em disco (instalador de ~160 MB; dados crescem com os PDFs).
+- Não precisa de internet, PostgreSQL, Node ou permissão de administrador.
+
+Para **gerar o instalador**: Windows x64, Node 24, pnpm 9.15 e internet no
+primeiro build (ou use o GitHub Actions, que gera o `.exe` sozinho).
+
+## Instalação no Windows 10
+
+1. Abra a página de releases:
+   https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/latest
+2. Em **Assets**, baixe `Ponto-Digital-Setup-<versão>.exe` (ex.:
+   `Ponto-Digital-Setup-1.0.3.exe`). O arquivo `Ponto-Digital-Windows-v<versão>.zip`
+   é a mesma versão sem instalador (descompacte e abra `Ponto Digital.exe`).
+3. (Opcional) Confira o download no PowerShell e compare com o hash informado
+   na release:
+   ```powershell
+   Get-FileHash "$env:USERPROFILE\Downloads\Ponto-Digital-Setup-1.0.3.exe" -Algorithm SHA256
+   ```
+4. Dê duplo clique no instalador. Se aparecer **"O Windows protegeu o
+   computador"**, clique em **Mais informações → Executar assim mesmo** (o
+   instalador não tem certificado comercial de assinatura).
+5. A instalação é **por usuário**, sem senha de administrador. Mantenha a pasta
+   sugerida e conclua. O app abre sozinho no final.
+6. Depois, use o atalho **Ponto Digital** na Área de Trabalho ou no Menu Iniciar.
+
+| O quê | Onde fica |
+| --- | --- |
+| Programa | `%LOCALAPPDATA%\Programs\Ponto Digital` |
+| Dados (banco, PDFs, chave local) | `%LOCALAPPDATA%\PontoDigital\data` |
+| Log de inicialização | `%LOCALAPPDATA%\PontoDigital\logs\launcher.log` |
+
+**Desinstalar:** Configurações → Aplicativos → Ponto Digital → Desinstalar. Os
+dados em `%LOCALAPPDATA%\PontoDigital\data` **são preservados**; apague a pasta
+à mão se quiser começar do zero.
+
+## Como executar na máquina virtual
+
+O passo a passo completo (criar a VM no VirtualBox ou VMware, instalar, validar
+os 9 itens e preparar a apresentação) está em
+**[docs/VM-WINDOWS10.md](docs/VM-WINDOWS10.md)**. Resumo:
+
+1. Crie uma VM Windows 10 x64 com 2 vCPUs, 4 GB de RAM e 50 GB de disco.
+2. Copie para a VM o instalador e a pasta [`demo/`](demo/) (dados fictícios).
+3. Instale, abra, carregue os dados da demonstração e siga o checklist.
+4. Desligue a rede da VM e repita o teste: tudo deve continuar funcionando.
+
+## Como usar
+
+Na primeira abertura o banco está vazio. Use os arquivos fictícios de
+[`demo/`](demo/README.md):
+
+1. **Servidores →** *Escolher planilha* → `demo/servidores-ficticios.xlsx` →
+   *Validar arquivo* → confira o resumo → *Confirmar importação*.
+2. **Calendário acadêmico →** importe `demo/calendario-ficticio-2027.xlsx` do
+   mesmo jeito (ou use *Nova data*).
+3. **Folhas de ponto → Gerar folha em PDF:** escolha um servidor e a competência
+   `02/2027` → *Gerar PDF*. A folha abre na tela; *Baixar PDF* salva o arquivo.
+4. **Folhas de ponto → Entrada de lote:** *Escolher PDFs* → selecione os PDFs de
+   `demo/folhas-pdf/` (e, para mostrar o OCR,
+   `demo/folha-digitalizada-DEMO0004-2027-02.pdf`) → *Analisar lote* → confira
+   a prévia → *Confirmar e arquivar lote*.
+5. Escolha a competência **02/2027** no seletor para ver as folhas. Em cada uma:
+   *Visualizar*, *Baixar* ou *Revisar* (confirmar, corrigir ou rejeitar).
+6. **Folhas faltantes:** quem ainda não entregou 02/2027.
+7. **Despachos:** depois de *Confirmar documento* de quem acumula cargo, a folha
+   aparece para envio. Sem SMTP configurado, o envio fica com o status *Erro* e a
+   mensagem "SMTP não configurado" — **nenhum e-mail é enviado**.
+8. **Auditoria:** todas as operações feitas acima.
+
+## Como gerar o instalador
+
+**Pelo GitHub Actions (recomendado, não precisa de Windows local):** o workflow
+*Instalador Windows* roda a cada push na `main`, gera o `.exe` e o `.zip`, instala
+os dois num Windows limpo para testar e publica o artefato. Para publicar uma
+release, crie uma tag com a versão de `desktop/package.json`:
+
+```bash
+git tag v1.0.3
+```
+
+```bash
+git push origin v1.0.3
+```
+
+**Num Windows local:**
 
 ```powershell
 git clone https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto.git
@@ -90,10 +170,35 @@ pnpm install
 pnpm build:installer
 ```
 
-Requisitos: Windows x64, Node 24, pnpm 9 e internet na primeira compilação.
-Saída: `dist-installer/Ponto-Digital-Setup-1.0.0.exe`. Para rodar sem instalar,
-use `pnpm build:portable` e depois `Iniciar-Ponto.bat` (seção *Rodar sem instalar
-PostgreSQL*).
+Saída: `dist-installer\Ponto-Digital-Setup-<versão>.exe`. Para testar sem
+instalar: `pnpm build:desktop` → `dist-desktop\win-unpacked\Ponto Digital.exe`.
+Detalhes em [Instalador Windows (aplicativo desktop)](#instalador-windows-aplicativo-desktop).
+
+## Solução de problemas
+
+| Sintoma | O que fazer |
+| --- | --- |
+| "O Windows protegeu o computador" | **Mais informações → Executar assim mesmo** |
+| Antivírus ou Smart App Control bloqueia | O instalador não tem assinatura comercial. Permita o arquivo, ou teste em outra VM sem Smart App Control |
+| "Acesso negado" / "bloqueado por política" | Política corporativa (WDAC/App Control). Use uma VM pessoal ou peça liberação ao TI |
+| O app não abre | Veja `%LOCALAPPDATA%\PontoDigital\logs\launcher.log` |
+| Caixa de erro "Ponto Digital" ao abrir | A mensagem diz o motivo em português; o detalhe completo fica no `launcher.log` |
+| "Sistema em uso por outro usuário" | Outra janela/estação está gravando. Ela libera ao fechar; se travou, a trava expira sozinha em 30 s |
+| Porta ocupada | O app tenta 8080–8084 e depois qualquer porta livre, sozinho |
+| Folha digitalizada não foi lida | A página vai para *Revisão*: confira e preencha à mão. Diagnóstico: abra `http://127.0.0.1:8080/api/ocr-diagnostico` |
+| Envio de e-mail com erro | Esperado sem SMTP. Configure em **Configurações** se quiser envio real |
+| Quero começar do zero | Feche o app e apague `%LOCALAPPDATA%\PontoDigital\data` (apaga **todos** os dados) |
+| A tela de PDF fica em branco | Use *Baixar PDF* ou *Abrir em nova aba* |
+
+## Roteiro de apresentação acadêmica
+
+O roteiro de 5 a 10 minutos, com falas e a ordem das telas, está em
+**[docs/ROTEIRO-APRESENTACAO.md](docs/ROTEIRO-APRESENTACAO.md)**. O relatório dos
+testes executados está em **[docs/RELATORIO-DE-TESTES.md](docs/RELATORIO-DE-TESTES.md)**.
+
+---
+
+# Referência técnica
 
 ## Demo local sem banco
 
@@ -204,7 +309,8 @@ Para entregar o sistema a quem não usa terminal, gere o instalador:
 pnpm build:installer
 ```
 
-Saída: `dist-installer/Ponto-Digital-Setup-1.0.0.exe`. O comando é completo:
+Saída: `dist-installer/Ponto-Digital-Setup-<versão>.exe` (a versão vem de
+`desktop/package.json`). O comando é completo:
 compila interface e API, monta o pacote portátil (mesmo `portable.mjs`, mesmo
 banco PGlite, mesmo OCR sem Poppler), confere se worker/WASM/modelos `por` e
 `eng` e o runtime do Node estão presentes e chama o electron-builder (NSIS).
