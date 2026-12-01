@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from 'wouter';
 import { AlertCircle, LockKeyhole, Menu } from 'lucide-react';
-import { getGetLockStateQueryKey, useGetDashboard, useGetLockState, useHeartbeatLock, useListAudit, useListDispatches, useListTimesheets, useReleaseLock } from '@workspace/api-client-react';
+import { getGetLockStateQueryKey, useGetDashboard, useGetLockState, useHeartbeatLock, useListAudit, useListCompetencies, useListDispatches, useListTimesheets, useReleaseLock } from '@workspace/api-client-react';
 import { type Page, navigation, paths, titles } from '@/app/navigation';
 import { LOCK_EXPIRED_MESSAGE, LOCK_HELD_MESSAGE, monthNow } from '@/lib/format';
 import { AuditPage } from '@/pages/audit';
@@ -21,7 +21,20 @@ function AppFrame() {
   const queryClient = useQueryClient();
   const [menuOpen, setMenuOpen] = useState(false);
   const [toast, setToast] = useState('');
-  const [competency, setCompetency] = useState(monthNow());
+  const [competency, setCompetencyState] = useState(monthNow());
+  // Ao abrir, o mês atual costuma estar vazio (as folhas chegam depois):
+  // mostra a competência mais recente que já tem folhas, uma única vez e só
+  // enquanto a pessoa não tiver escolhido outro mês.
+  const competencyTouched = useRef(false);
+  const setCompetency = (value: string) => { competencyTouched.current = true; setCompetencyState(value); };
+  const competencyList = useListCompetencies();
+  useEffect(() => {
+    if (competencyTouched.current || !competencyList.data) return;
+    competencyTouched.current = true;
+    const withSheets = competencyList.data.filter((item) => item.count > 0).map((item) => item.competency).sort();
+    if (withSheets.length && !withSheets.includes(competency)) setCompetencyState(withSheets[withSheets.length - 1]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [competencyList.data]);
   const [sessionId] = useState(() => {
     // sessionStorage: cada aba é uma sessão própria, então duas abas do mesmo
     // navegador não gravam ao mesmo tempo sob a mesma trava.
@@ -107,7 +120,7 @@ function AppFrame() {
       <span className="brand-mark" aria-hidden="true"><i/><i/><i/></span>
       <span className="brand-copy"><b>Ponto Digital DIGEP</b><small>UnDF · Mesa de operações</small></span>
     </div>
-    <div className="demo-flag" data-testid="status-demo">Demonstração · sem login · sem envio real</div>
+    <div className="demo-flag" data-testid="status-demo">Acesso local · sem login</div>
   </header>;
   const nav = <aside className={`sidebar ${menuOpen ? 'open' : ''}`} aria-label="Navegação principal">
     <p className="nav-caption">Navegação</p>
@@ -116,7 +129,7 @@ function AppFrame() {
         <Icon aria-hidden="true"/><span>{titles[page]}</span>{page === 'folhas' && pendingSheets.length > 0 && <span className="panel-number">{pendingSheets.length}</span>}
       </Link>)}
     </div>
-    <div className="nav-foot"><strong>UnDF · DIGEP</strong>Ambiente de demonstração. Utilize somente dados sintéticos.</div>
+    <div className="nav-foot"><strong>UnDF · DIGEP</strong>Recebimento, conferência e arquivo das folhas de ponto.</div>
   </aside>;
 
   return <div className="app">
@@ -130,7 +143,6 @@ function AppFrame() {
           <div className="topline-right" data-testid="status-lock">
             <span className={`lease-dot ${readOnly ? 'blocked' : ''}`}/>
             <span>{lockPending ? 'Consultando edição' : lockError ? 'Sem resposta da trava de edição' : readOnly ? (lock?.locked ? 'Somente leitura · outra sessão ativa' : 'Renovando trava de edição') : 'Edição disponível nesta sessão'}</span>
-            {lock?.expiresAt && <span>· expira {new Date(lock.expiresAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>}
           </div>
         </div>
         {!lockPending && lockError && <div className="read-only" role="alert" data-testid="status-readonly"><AlertCircle size={15} style={{ verticalAlign: 'middle', marginRight: 7 }}/>Não foi possível consultar a trava de edição; os botões de gravação ficam desativados até a conexão voltar. <button className="text-action" style={{ textDecoration: 'underline' }} onClick={() => void lockQuery.refetch()}>Tentar novamente</button></div>}

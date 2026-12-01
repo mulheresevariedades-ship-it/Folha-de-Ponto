@@ -96,9 +96,22 @@ Windows o pacote leva o `node.exe` oficial.
      `pagehide`, em `App.tsx`).
    Antes da correção, o teste de reabrir no navegador mediu 30,6 s; depois,
    0,5 s.
-3. **Versão** atualizada para 1.0.3 (`desktop/package.json` e nome do artefato
+3. **Interface pronta para a apresentação** (commits de front, regressão
+   completa do ensaio refeita depois de cada um, todos passando):
+   - `App.tsx` (842 linhas) separado em uma tela por arquivo, sem mudança de
+     comportamento;
+   - avisos "Demonstração · sem envio real" e "Ambiente demonstrativo" trocados
+     por textos corretos para o sistema instalado (o envio por e-mail é real
+     quando o SMTP está configurado);
+   - ao abrir, o app mostra a competência mais recente com folhas, em vez do
+     mês atual vazio (antes, reabrir o app mostrava "12/2026 · sem folhas" e o
+     painel zerado);
+   - auditoria e "Atividade recente" mostram "Folha arquivada", "E-mail com
+     erro" etc. em vez de `folha_arquivada`, `email_envio_falhou`;
+   - saudação conforme o horário e sem o horário de expiração da trava no topo.
+4. **Versão** atualizada para 1.0.3 (`desktop/package.json` e nome do artefato
    no workflow).
-4. **Documentação:** README reorganizado, guia da VM, roteiro de apresentação,
+5. **Documentação:** README reorganizado, guia da VM, roteiro de apresentação,
    dados fictícios.
 
 ## 5. Itens do pedido fora do escopo do sistema

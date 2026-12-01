@@ -197,8 +197,8 @@ export function TimesheetsPage({ competency, setCompetency, readOnly, notify, in
     }
   };
   return <div className="page">
-    <PageHead eyebrow="Recepção · OCR · arquivo" title="Folhas de ponto" description="Receba PDFs, confira o reconhecimento e consulte o arquivo por competência. A fila reflete apenas registros existentes na API." actions={<CompetencyControl value={competency} onChange={setCompetency}/>}/>
-    <Notice>Envio estritamente PDF. A leitura OCR é uma sugestão para revisão humana; nenhum arquivo de exemplo ou servidor fictício é criado.</Notice>
+    <PageHead eyebrow="Recepção · OCR · arquivo" title="Folhas de ponto" description="Receba PDFs, confira o reconhecimento e consulte o arquivo por competência. A fila mostra as folhas já recebidas." actions={<CompetencyControl value={competency} onChange={setCompetency}/>}/>
+    <Notice title="Recebimento de folhas">Somente arquivos PDF. A leitura automática (pelo texto do PDF ou por OCR) é uma sugestão: confira cada folha antes de arquivar.</Notice>
     <GenerateTimesheetPanel readOnly={readOnly} notify={notify} competency={competency}/>
     <section className="panel" style={{marginBottom:16}}>
       <div className="panel-heading"><div><h2>Entrada de lote</h2><p>Pré-visualize o reconhecimento antes de gravar as folhas.</p></div><Pill>PDF somente</Pill></div>

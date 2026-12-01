@@ -71,3 +71,40 @@ export const reviewReason = (row: Timesheet) => {
   if (row.note) reasons.push(row.note);
   return reasons.length ? reasons.join(' · ') : 'conferência solicitada pela equipe';
 };
+
+/** Saudação da tela inicial conforme o horário local. */
+export const greeting = (now = new Date()) => {
+  const hour = now.getHours();
+  return hour < 12 ? 'Bom dia, equipe.' : hour < 18 ? 'Boa tarde, equipe.' : 'Boa noite, equipe.';
+};
+
+const AUDIT_ACTION_LABELS: Record<string, string> = {
+  folha_processada: 'Folha recebida',
+  folha_arquivada: 'Folha arquivada',
+  folha_rejeitada: 'Folha rejeitada',
+  folha_revisada: 'Folha corrigida',
+  email_enviado: 'E-mail enviado',
+  email_envio_falhou: 'E-mail com erro',
+  servidor_criado: 'Servidor cadastrado',
+  servidor_criado_por_revisao: 'Servidor cadastrado na revisão',
+  servidor_atualizado: 'Servidor atualizado',
+  servidor_desativado: 'Servidor desativado',
+  servidor_reativado: 'Servidor reativado',
+  servidores_importados: 'Planilha de servidores importada',
+  calendario_importado: 'Calendário importado',
+  data_calendario_criada: 'Data especial criada',
+  data_calendario_atualizada: 'Data especial alterada',
+  data_calendario_removida: 'Data especial removida',
+  configuracao_smtp_salva: 'Configuração de e-mail salva',
+  configuracao_smtp_validada: 'Conexão de e-mail validada',
+  configuracao_smtp_rejeitada: 'Conexão de e-mail recusada',
+};
+
+/** Nome legível da ação registrada na auditoria (ex.: folha_arquivada → Folha arquivada). */
+export const auditActionLabel = (action: string | null | undefined) => {
+  if (!action) return '-';
+  const known = AUDIT_ACTION_LABELS[action];
+  if (known) return known;
+  const text = action.replace(/_/g, ' ').trim();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};

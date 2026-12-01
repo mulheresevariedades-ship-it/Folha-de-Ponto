@@ -6,8 +6,8 @@ import { competencyLabel } from '@/lib/format';
 export function PageHead({ eyebrow, title, description, actions }: { eyebrow: string; title: string; description: string; actions?: ReactNode }) {
   return <div className="page-head"><div><p className="overline">{eyebrow}</p><h1>{title}</h1><p className="lede">{description}</p></div>{actions && <div className="head-actions">{actions}</div>}</div>;
 }
-export function Notice({ children }: { children: ReactNode }) {
-  return <div className="notice" data-testid="notice-demo"><ShieldCheck/><div><strong>Ambiente demonstrativo, sem autenticação</strong>{children}</div></div>;
+export function Notice({ title = 'Como funciona', children }: { title?: string; children: ReactNode }) {
+  return <div className="notice" data-testid="notice-demo"><ShieldCheck/><div><strong>{title}</strong>{children}</div></div>;
 }
 export function LoadingTable({ rows = 4 }: { rows?: number }) { return <div aria-label="Carregando dados" data-testid="loading-state">{Array.from({ length: rows }, (_, i) => <div key={i} className="skeleton"/>)}</div>; }
 export function ErrorState({ onRetry }: { onRetry: () => void }) { return <div className="empty" data-testid="error-state"><AlertCircle/><strong>Não foi possível carregar os dados</strong><p>Confira a conexão com o serviço e tente novamente.</p><button className="button secondary" onClick={onRetry}>Tentar novamente</button></div>; }
