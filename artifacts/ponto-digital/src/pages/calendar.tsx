@@ -1,0 +1,43 @@
+import { useState, type FormEvent } from 'react';
+import { CalendarDays, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from 'lucide-react';
+import { getListCalendarDatesQueryKey, useCreateCalendarDate, useDeleteCalendarDate, useImportCalendar, useListCalendarDates, usePreviewCalendarImport, useUpdateCalendarDate } from '@workspace/api-client-react';
+import type { CalendarEvent } from '@workspace/api-client-react';
+import { DataTable, Empty, ErrorState, LoadingTable, Modal, Notice, PageHead } from '@/components/common';
+import { calendarTypeLabel, errorMessage, isoDate } from '@/lib/format';
+import { GenerateTimesheetPanel } from '@/pages/timesheets';
+
+export function CalendarPage({ readOnly, notify, invalidate, competency }: {readOnly:boolean;notify:(s:string)=>void;invalidate:(...keys:readonly (readonly unknown[])[])=>Promise<void>;competency:string}) {
+  const [editing,setEditing]=useState<CalendarEvent|null|false>(false);
+  const [form,setForm]=useState<{date:string;description:string;type:CalendarEvent['type']}>({date:'',description:'',type:'outro'});
+  const [file,setFile]=useState<File|null>(null);
+  const [preview,setPreview]=useState<Awaited<ReturnType<ReturnType<typeof usePreviewCalendarImport>['mutateAsync']>>|null>(null);
+  const calendar=useListCalendarDates();
+  const create=useCreateCalendarDate();
+  const update=useUpdateCalendarDate();
+  const remove=useDeleteCalendarDate();
+  const previewImport=usePreviewCalendarImport();
+  const importDates=useImportCalendar();
+  const rows=calendar.data??[];
+  const openNew=()=>{setForm({date:'',description:'',type:'outro'});setEditing(null);};
+  const openEdit=(row:CalendarEvent)=>{setForm({date:row.date.slice(0,10),description:row.description,type:row.type});setEditing(row);};
+  const save=async(event:FormEvent)=>{event.preventDefault();if(readOnly)return;try{if(editing){await update.mutateAsync({id:editing.id,data:form});notify('Data especial atualizada.');}else{await create.mutateAsync({data:form});notify('Data especial cadastrada.');}await invalidate(getListCalendarDatesQueryKey());setEditing(false);}catch(error){notify(errorMessage(error));}};
+  const stageFile=(event:React.ChangeEvent<HTMLInputElement>)=>{const next=event.target.files?.[0]??null;if(next&&!/\.(xlsx|xls)$/i.test(next.name)){notify('Selecione uma planilha .xlsx ou .xls.');event.target.value='';return;}setFile(next);setPreview(null);};
+  const validateImport=async()=>{if(!file||readOnly)return;try{setPreview(await previewImport.mutateAsync({data:{file}}));}catch(error){notify(errorMessage(error));}};
+  const confirmImport=async()=>{if(!file||readOnly)return;try{const result=await importDates.mutateAsync({data:{file}});await invalidate(getListCalendarDatesQueryKey());notify(`Calendário importado: ${result.imported} incluídos, ${result.updated} atualizados e ${result.skipped} ignorados.`);setFile(null);setPreview(null);}catch(error){notify(errorMessage(error));}};
+  const deleteRow=async(row:CalendarEvent)=>{if(readOnly||!window.confirm(`Excluir a data ${isoDate(row.date)} — ${row.description}?`))return;try{await remove.mutateAsync({id:row.id});await invalidate(getListCalendarDatesQueryKey());notify('Data especial excluída.');}catch(error){notify(errorMessage(error));}};
+  return <div className="page">
+    <PageHead eyebrow="Datas especiais · folhas em PDF" title="Calendário acadêmico" description="Mantenha o calendário aplicado às folhas e gere a folha em PDF de um servidor cadastrado, com as datas especiais da competência." actions={<button className="button" disabled={readOnly} onClick={openNew} data-testid="button-new-calendar-date"><Plus/>Nova data</button>}/>
+    <Notice>Use datas de demonstração. A planilha deve conter as colunas Data e Especificação (a coluna Tipo é opcional e, quando ausente, o tipo é inferido da especificação); confira a prévia antes de importar.</Notice>
+    <section className="panel" style={{marginBottom:16}}>
+      <div className="panel-heading"><div><h2>Importar calendário</h2><p>Validação e resumo antes de gravar os eventos.</p></div><FileSpreadsheet size={17} color="#739282"/></div>
+      <div className="tools"><input type="file" hidden accept=".xlsx,.xls" onChange={stageFile} data-testid="input-calendar-import"/><button type="button" className="button secondary" disabled={readOnly} onClick={e=>{const input=e.currentTarget.parentElement?.querySelector<HTMLInputElement>('input[type=file]');input?.click();}} data-testid="button-choose-calendar-import"><Upload/>Escolher planilha</button><span className="selected-file" style={{margin:0}}>{file?.name??'Nenhum arquivo selecionado · .xlsx ou .xls'}</span><button type="button" className="button" disabled={!file||readOnly||previewImport.isPending} onClick={()=>void validateImport()} data-testid="button-preview-calendar-import">{previewImport.isPending?'Validando…':'Validar arquivo'}</button></div>
+      {preview&&<><div className="summary-list" data-testid="calendar-import-preview"><div className="summary-item"><strong>{preview.newCount}</strong><small>Novos</small></div><div className="summary-item"><strong>{preview.updatedCount}</strong><small>Atualizações</small></div><div className="summary-item"><strong>{preview.skippedCount}</strong><small>Ignorados/erros</small></div></div><DataTable headers={['Data','Especificação','Tipo','Resultado']}><>{preview.rows.slice(0,8).map((row,index)=><tr key={`${row.date}-${index}`}><td>{row.date??'—'}</td><td>{row.description??'—'}</td><td>{(row as { type?: CalendarEvent['type'] }).type ? calendarTypeLabel((row as { type?: CalendarEvent['type'] }).type) : '-'}</td><td>{row.action}</td></tr>)}</></DataTable>{preview.rows.length>8&&<p className="footer-note">Mostrando as 8 primeiras linhas de {preview.rows.length}.</p>}<div className="modal-actions"><button type="button" className="button secondary" onClick={()=>setPreview(null)}>Cancelar</button><button type="button" className="button" disabled={readOnly||importDates.isPending} onClick={()=>void confirmImport()} data-testid="button-confirm-calendar-import">{importDates.isPending?'Importando…':'Confirmar importação'}</button></div></>}
+    </section>
+    <div className="toolbar"><p><strong>Datas cadastradas</strong> · {rows.length} evento(s)</p></div>
+    {calendar.isError?<ErrorState onRetry={()=>void calendar.refetch()}/>:calendar.isLoading?<LoadingTable/>:rows.length?<DataTable headers={['Data','Especificação','Tipo','Ações']}><>{rows.map(row=><tr key={row.id} data-testid={`calendar-row-${row.id}`}><td>{isoDate(row.date)}</td><td>{row.description}</td><td>{calendarTypeLabel((row as { type?: CalendarEvent['type'] }).type ?? 'outro')}</td><td><div className="row-actions"><button type="button" className="text-action" disabled={readOnly} onClick={()=>openEdit(row)} data-testid={`button-edit-calendar-${row.id}`}><Pencil size={13}/> Editar</button><button type="button" className="text-action" disabled={readOnly} onClick={()=>void deleteRow(row)} data-testid={`button-delete-calendar-${row.id}`}><Trash2 size={13}/> Excluir</button></div></td></tr>)}</></DataTable>:<Empty icon={CalendarDays} title="Calendário sem datas especiais" copy="Adicione um evento ou importe uma planilha para usá-lo nas folhas geradas."/>}
+    <div style={{marginTop:16}}>
+      <GenerateTimesheetPanel readOnly={readOnly} notify={notify} competency={competency}/>
+    </div>
+    {editing!==false&&<Modal title={editing?'Editar data especial':'Nova data especial'} intro="A data será considerada na composição das folhas geradas." onClose={()=>setEditing(false)}><form onSubmit={save}><div className="form-grid"><label className="field">Data<input type="date" required value={form.date} onChange={e=>setForm({...form,date:e.target.value})} data-testid="input-calendar-date"/></label><label className="field">Tipo<select value={form.type} onChange={e=>setForm({...form,type:e.target.value as CalendarEvent['type']})} data-testid="input-calendar-type"><option value="feriado">Feriado</option><option value="recesso">Recesso Acadêmico</option><option value="ponto_facultativo">Ponto Facultativo</option><option value="suspensao_expediente">Suspensão de expediente</option><option value="outro">Outro</option></select></label><label className="field span-2">Especificação<input required value={form.description} onChange={e=>setForm({...form,description:e.target.value})} data-testid="input-calendar-description"/></label></div><div className="modal-actions"><button type="button" className="button secondary" onClick={()=>setEditing(false)}>Cancelar</button><button type="submit" className="button" disabled={readOnly||create.isPending||update.isPending} data-testid="button-save-calendar-date">Salvar data</button></div></form></Modal>}
+  </div>;
+}
