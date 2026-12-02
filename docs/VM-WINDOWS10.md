@@ -46,9 +46,9 @@ instale o Windows → *Player → Manage → Install VMware Tools*.
 Escolha um jeito:
 
 - **Download direto na VM:** abra o navegador da VM em
-  `https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/latest`
-  e baixe o `.exe`. Baixe também o repositório em *Code → Download ZIP* para ter
-  a pasta `demo/`.
+  `https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/tag/v1.0.3`
+  (release candidata/pré-release) e baixe o `.exe`. Baixe também o repositório
+  em *Code → Download ZIP* para ter a pasta `demo/`.
 - **Pasta compartilhada:** VirtualBox → *Configurações → Pastas Compartilhadas*;
   VMware → *Settings → Options → Shared Folders*. Copie os arquivos para
   `C:\Users\<usuário>\Downloads` dentro da VM.

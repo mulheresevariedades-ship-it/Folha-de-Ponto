@@ -85,8 +85,9 @@ primeiro build (ou use o GitHub Actions, que gera o `.exe` sozinho).
 
 ## Instalação no Windows 10
 
-1. Abra a página de releases:
-   https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/latest
+1. Abra a página de releases (a 1.0.3 é publicada como **pré-release**
+   candidata, porque a VM Windows 10 ainda será validada):
+   https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/tag/v1.0.3
 2. Em **Assets**, baixe `Ponto-Digital-Setup-<versão>.exe` (ex.:
    `Ponto-Digital-Setup-1.0.3.exe`). O arquivo `Ponto-Digital-Windows-v<versão>.zip`
    é a mesma versão sem instalador (descompacte e abra `Ponto Digital.exe`).
@@ -112,16 +113,133 @@ primeiro build (ou use o GitHub Actions, que gera o `.exe` sozinho).
 dados em `%LOCALAPPDATA%\PontoDigital\data` **são preservados**; apague a pasta
 à mão se quiser começar do zero.
 
-## Como executar na máquina virtual
+## APRESENTAÇÃO ACADÊMICA — WINDOWS 10 VM
 
-O passo a passo completo (criar a VM no VirtualBox ou VMware, instalar, validar
-os 9 itens e preparar a apresentação) está em
-**[docs/VM-WINDOWS10.md](docs/VM-WINDOWS10.md)**. Resumo:
+Roteiro objetivo para a apresentação de **02/12/2026**. O passo a passo
+detalhado, com checklist e evidências, está em
+**[docs/VM-WINDOWS10.md](docs/VM-WINDOWS10.md)**; o roteiro de 10 minutos está em
+**[APRESENTACAO_WINDOWS10_VM.md](APRESENTACAO_WINDOWS10_VM.md)**.
 
-1. Crie uma VM Windows 10 x64 com 2 vCPUs, 4 GB de RAM e 50 GB de disco.
-2. Copie para a VM o instalador e a pasta [`demo/`](demo/) (dados fictícios).
-3. Instale, abra, carregue os dados da demonstração e siga o checklist.
-4. Desligue a rede da VM e repita o teste: tudo deve continuar funcionando.
+### 1. Instalar o hipervisor
+
+- **VirtualBox 7.x** — https://www.virtualbox.org/wiki/Downloads (gratuito).
+- **VMware Workstation Player 17** — https://www.vmware.com/products/workstation-player.html
+- Instale com as opções padrão e reinicie se o instalador pedir. Em Windows com
+  Hyper-V/WSL2 ativo, o VirtualBox 7 usa o modo Hyper-V (mais lento, porém
+  funciona); se possível, prefira o VMware Player.
+
+### 2. Criar a VM Windows 10 x64
+
+**VirtualBox:** *Nova* → nome `Win10-PontoDigital` → ISO do Windows 10 →
+tipo *Microsoft Windows* → versão *Windows 10 (64-bit)* → 4096 MB de RAM →
+2 CPUs → disco VDI de 50 GB (dinâmico) → *Finalizar* → *Iniciar*.
+
+**VMware Player:** *Create a New Virtual Machine* → *Installer disc image file*
+(ISO) → *Windows 10 x64* → 50 GB → *Customize Hardware*: 4096 MB e 2 CPUs →
+*Finish*.
+
+A ISO oficial do Windows 10 x64 é obtida em
+https://www.microsoft.com/software-download/windows10 (a página pode exigir a
+ferramenta *Media Creation Tool*). Sem ativação, o Windows 10 funciona para a
+demonstração e mostra apenas a marca d'água "Ativar o Windows".
+
+### 3. Configuração recomendada
+
+| Item | Valor |
+| --- | --- |
+| Sistema | Windows 10 x64 (21H2/22H2) |
+| vCPUs | 2 |
+| RAM | 4096 MB (mínimo 3072 MB) |
+| Disco | 50 GB dinâmico |
+| Vídeo | 128 MB, resolução 1366×768 ou maior |
+| Rede | NAT durante a instalação; depois pode ser desligada para o teste offline |
+
+Ative a **Área de Transferência Bidirecional** e a **Pasta Compartilhada**
+(VirtualBox: *Dispositivos → Inserir imagem de CD dos Adicionais para
+Convidado*; VMware: *Manage → Install VMware Tools*).
+
+### 4. Transferir o instalador para a VM
+
+Copie para a VM o instalador da release e a pasta `demo/` (dados fictícios):
+
+- `Ponto-Digital-Setup-1.0.3.exe`
+- `Ponto-Digital-Windows-v1.0.3.zip` (alternativa sem instalar)
+- `Ponto-Digital-SHA256-1.0.3.txt`
+- pasta `demo/` (planilhas/PDFs fictícios)
+
+Opções de transferência:
+
+```powershell
+# Dentro da VM, com a pasta compartilhada do VirtualBox montada:
+Copy-Item "\\VBOXSVR\Downloads\Ponto-Digital-Setup-1.0.3.exe" "$env:USERPROFILE\Desktop"
+
+# Ou baixe direto na VM (se a rede estiver ligada):
+Invoke-WebRequest -Uri "https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/download/v1.0.3/Ponto-Digital-Setup-1.0.3.exe" -OutFile "$env:USERPROFILE\Desktop\Ponto-Digital-Setup-1.0.3.exe"
+```
+
+### 5. Instalar
+
+1. Confira o hash (opcional, mas recomendado):
+   ```powershell
+   Get-FileHash "$env:USERPROFILE\Desktop\Ponto-Digital-Setup-1.0.3.exe" -Algorithm SHA256
+   ```
+   Compare com o arquivo `Ponto-Digital-SHA256-1.0.3.txt` da release.
+2. Dê duplo clique no `.exe`.
+3. Se o SmartScreen aparecer, clique em **Mais informações → Executar assim
+   mesmo**. O instalador **não tem certificado comercial**; não desative
+   proteções do Windows.
+4. A instalação é por usuário (sem UAC). Mantenha a pasta sugerida e conclua.
+   O aplicativo abre automaticamente ao final.
+
+### 6. Executar
+
+- Atalho **Ponto Digital** na Área de Trabalho e no Menu Iniciar.
+- A primeira abertura leva alguns segundos (tela de abertura laranja).
+- A janela carrega a interface servida pelo próprio backend
+  (`http://127.0.0.1:8080` ou a primeira porta livre entre 8080–8084).
+- Para encerrar, feche a janela: o backend fecha o banco e libera a trava.
+
+### 7. Demonstrar as funcionalidades
+
+Siga os passos da seção [Como usar](#como-usar) com os arquivos de `demo/`:
+importar servidores e calendário, gerar folha em PDF, analisar um lote de PDFs
+(inclusive o digitalizado, que usa OCR), revisar, ver folhas faltantes e a
+auditoria. O roteiro cronometrado está em
+[APRESENTACAO_WINDOWS10_VM.md](APRESENTACAO_WINDOWS10_VM.md).
+
+### 8. Verificar o armazenamento dos dados
+
+```powershell
+$data = "$env:LOCALAPPDATA\PontoDigital\data"
+Get-ChildItem $data                                      # banco, PDFs, uploads
+Get-ChildItem "$data\banco"                              # banco PGlite
+Get-ChildItem $data -Recurse -Filter *.pdf | Select-Object -First 5 FullName
+Get-Content "$env:LOCALAPPDATA\PontoDigital\logs\launcher.log" -Tail 30
+```
+
+Feche o aplicativo, abra de novo e confirme que servidores, folhas e auditoria
+continuam lá. Isso comprova a persistência local.
+
+### 9. Se algo der errado
+
+| Sintoma | Ação |
+| --- | --- |
+| "O Windows protegeu o computador" | **Mais informações → Executar assim mesmo** |
+| "Editor desconhecido" | Esperado sem certificado comercial; prossiga |
+| Smart App Control bloqueia | Teste em outra VM/PC; não é possível reativar sem reinstalar o Windows |
+| App não abre | Veja `%LOCALAPPDATA%\PontoDigital\logs\launcher.log` |
+| Porta ocupada | O app tenta 8080–8084 e depois uma porta livre |
+| Tela em branco | Aguarde a primeira abertura (backend/OCR); confira o log |
+| Antivírus reclama | Versão sem assinatura comercial; permita o arquivo |
+
+### 10. Confirmar funcionamento offline
+
+1. Com o sistema aberto, desligue a rede da VM
+   (VirtualBox: *Dispositivos → Rede → Desconectar*; ou desconecte o cabo
+   virtual em *Configurações → Rede*).
+2. Reabra o aplicativo e repita: importar planilha, gerar PDF, analisar PDF
+   digitalizado (OCR), revisar e reiniciar a VM.
+3. Tudo deve continuar funcionando — banco, OCR e PDF são locais.
 
 ## Como usar
 

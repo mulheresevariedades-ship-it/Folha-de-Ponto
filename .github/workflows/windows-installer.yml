@@ -47,8 +47,18 @@ jobs:
             node_modules\.cache\node-runtime
           key: ${{ runner.os }}-desktop-${{ hashFiles('desktop/package.json', 'scripts/portable/node-runtime.mjs') }}
 
+      - name: Versão do aplicativo
+        shell: pwsh
+        run: |
+          $version = (Get-Content desktop/package.json -Raw | ConvertFrom-Json).version
+          "APP_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "Versão detectada: $version"
+
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
+
+      - name: Typecheck (interface, API e bibliotecas)
+        run: pnpm run typecheck
 
       - name: Testes do launcher
         run: pnpm --filter @workspace/desktop test
@@ -123,30 +133,68 @@ jobs:
         shell: pwsh
         run: |
           $exe = Get-ChildItem dist-installer/Ponto-Digital-Setup-*.exe | Select-Object -First 1
+          $zip = Get-ChildItem dist-installer/Ponto-Digital-Windows-v*.zip | Select-Object -First 1
           if (-not $exe) { throw "Instalador nao encontrado em dist-installer" }
+          if (-not $zip) { throw "ZIP portatil nao encontrado em dist-installer" }
           $sig = Get-AuthenticodeSignature $exe.FullName
           "Arquivo: {0} ({1:N1} MB)" -f $exe.Name, ($exe.Length / 1MB)
+          "ZIP: {0} ({1:N1} MB)" -f $zip.Name, ($zip.Length / 1MB)
           "Assinatura: {0}" -f $sig.Status
           if ($sig.SignerCertificate) { "Assinado por: {0}" -f $sig.SignerCertificate.Subject }
           if ($env:CSC_LINK -and $sig.Status -ne "Valid") {
             throw "Instalador deveria estar assinado, mas a assinatura esta $($sig.Status)"
           }
+          if (-not $env:CSC_LINK) {
+            Write-Warning "Instalador SEM assinatura confiavel (sem CSC_LINK). No Windows 10, o SmartScreen pode avisar; usar 'Mais informacoes' -> 'Executar assim mesmo'."
+          }
+
+      - name: Gerar SHA-256
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem dist-installer/Ponto-Digital-Setup-*.exe | Select-Object -First 1
+          $zip = Get-ChildItem dist-installer/Ponto-Digital-Windows-v*.zip | Select-Object -First 1
+          $shaFile = Join-Path "dist-installer" "Ponto-Digital-SHA256-$env:APP_VERSION.txt"
+          $lines = @(
+            ((Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower() + "  " + $exe.Name),
+            ((Get-FileHash $zip.FullName -Algorithm SHA256).Hash.ToLower() + "  " + $zip.Name)
+          )
+          $lines | Set-Content -LiteralPath $shaFile -Encoding utf8
+          Get-Content -LiteralPath $shaFile
 
       - name: Publicar artefato
         uses: actions/upload-artifact@v4
         with:
-          name: Ponto-Digital-Windows-v1.0.3
+          name: Ponto-Digital-Windows-v${{ env.APP_VERSION }}
           path: |
             dist-installer/Ponto-Digital-Setup-*.exe
             dist-installer/Ponto-Digital-Windows-v*.zip
+            dist-installer/Ponto-Digital-SHA256-*.txt
+            dist-installer/smoke-logs/**
           if-no-files-found: error
 
       - name: Anexar à release (tags v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: Ponto Digital v${{ env.APP_VERSION }} — candidato para testes Windows 10
+          prerelease: true
           generate_release_notes: true
           fail_on_unmatched_files: true
+          body: |
+            ## Candidato para testes (Windows 10 VM)
+
+            Esta release foi gerada automaticamente pelo GitHub Actions. O instalador e o ZIP foram
+            testados por smoke test automatizado em runner Windows (`windows-latest`) com healthcheck,
+            UI montada, criação do banco e encerramento gracioso.
+
+            **Importante:** a validação manual completa em **VM Windows 10 x64** (instalação limpa,
+            uso offline, reinício da VM, persistência, rotina de demonstração) deve ser confirmada
+            antes de considerar o sistema pronto para apresentação. Veja `docs/VM-WINDOWS10.md`,
+            `docs/ROTEIRO-APRESENTACAO.md` e `RELATORIO_VALIDACAO_WINDOWS10.md`.
+
+            Sem certificado de assinatura confiável, o Windows pode exibir o SmartScreen; use
+            "Mais informações" -> "Executar assim mesmo". Não desative proteções de segurança.
           files: |
             dist-installer/Ponto-Digital-Setup-*.exe
             dist-installer/Ponto-Digital-Windows-v*.zip
+            dist-installer/Ponto-Digital-SHA256-*.txt

@@ -1,8 +1,13 @@
 # Relatório de testes — preparação para a VM Windows 10
 
-**Data:** 01/12/2026 · **Versão:** 1.0.3 (código desta branch; o instalador
-1.0.3 ainda precisa ser gerado pelo CI) · **Dados:** somente fictícios
+**Data:** 01/12/2026 · **Versão:** 1.0.3 · **Dados:** somente fictícios
 ([`demo/`](../demo/README.md))
+
+> Este documento registra os testes de **desenvolvimento** (contêiner Linux e
+> interface web). O instalador 1.0.3, o ZIP portátil e o aplicativo instalado
+> foram testados depois **no host Windows 11** — resultado completo em
+> [`RELATORIO_VALIDACAO_WINDOWS10.md`](../RELATORIO_VALIDACAO_WINDOWS10.md).
+> A execução em **VM Windows 10 continua NÃO EXECUTADA**.
 
 ## Importante: onde os testes rodaram
 
@@ -19,8 +24,10 @@ O que dá confiança para o Windows, sem substituir o teste na VM:
 - O workflow *Instalador Windows* do GitHub Actions gera o `.exe`, **instala num
   Windows limpo** (runner `windows-latest`, que é Windows Server, não Windows 10)
   e faz um smoke test. As últimas execuções na `main` (até 04/11/2026) e a tag
-  `v1.0.2` passaram. As mudanças desta branch ainda não passaram por esse
-  workflow, porque o push foi bloqueado por falta de acesso ao GitHub.
+  `v1.0.2` passaram. Para a 1.0.3 o `.exe` também foi gerado e validado
+  localmente no host Windows 11 (ver relatório de validação); o workflow foi
+  atualizado para publicar a tag `v*` como **pré-release** até a VM Windows 10
+  ser validada.
 
 ## 1. Testes automatizados
 
