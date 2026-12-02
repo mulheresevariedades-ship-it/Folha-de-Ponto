@@ -146,6 +146,32 @@ foi feito no host Windows 11 — **não substitui** a VM.
 > executados. O sistema **não pode ser declarado "homologado para Windows 10"**
 > até que os 12 itens sejam preenchidos na VM.
 
+### 5.1 Tentativa de executar a VM nesta máquina (01/12/2026)
+
+Antes de encerrar a validação, foi feita uma tentativa real de localizar ou
+subir uma VM Windows 10 no host. Resultado: **bloqueada pelo ambiente**, sem
+nenhuma alegação de teste em Windows 10.
+
+| Verificação | Resultado |
+| --- | --- |
+| `HypervisorPresent` (WMI) | `True` — há hipervisor em execução (Hyper-V/WSL2/VBS) |
+| `VirtualizationFirmwareEnabled` / `VMMonitorModeExtensions` | `False` / `False` na leitura WMI (sob Hyper-V essa leitura não é conclusiva) |
+| VirtualBox (`VBoxManage`) | **não instalado** |
+| VMware (`vmrun`) | **não instalado** |
+| QEMU (`qemu-system-x86_64`) | **não instalado** |
+| libvirt (`virsh`) | **não instalado** |
+| Serviços `vmms` / `vmcompute` (Hyper-V) | **ausentes** |
+| Módulo `Get-VM` | **indisponível** |
+| Permissão da sessão | **não administrador** (instalar hipervisor/ferramentas exigiria UAC) |
+| ISO do Windows 10 | **nenhuma** encontrada em Downloads, Desktop, Documents, `C:\`, `D:\` ou `E:\` |
+| VM existente (`.vbox`, `.vmx`, `.vhd`, `.vhdx`) | **nenhuma** encontrada |
+
+**O que falta para concluir de verdade:** uma ISO oficial do Windows 10 x64
+(~5 GB), permissão de administrador para instalar/ativar o hipervisor e,
+provavelmente, um reinício do host. Nada disso estava disponível nesta sessão;
+por isso os 12 itens continuam **NÃO EXECUTADOS**. O caminho recomendado é
+seguir [`docs/VM-WINDOWS10.md`](docs/VM-WINDOWS10.md) na máquina que terá a VM.
+
 ---
 
 ## 6. Correções feitas nesta rodada
@@ -188,7 +214,7 @@ foi feito no host Windows 11 — **não substitui** a VM.
 | Campo | Valor |
 | --- | --- |
 | **Resultado geral (host Windows 11)** | **APROVADO** — 22/22 funcional, 97/97 API, 20/20 desktop, 3/3 smoke |
-| **Validação em VM Windows 10 x64** | **NÃO EXECUTADA** |
+| **Validação em VM Windows 10 x64** | **NÃO EXECUTADA** — tentativa em 01/12/2026 bloqueada: sem hipervisor, sem ISO e sem permissão de administrador |
 | **Itens do checklist Win10 aprovados** | **0 de 12** |
 | **Assinatura de código** | **AUSENTE (`NotSigned`)** — SmartScreen pode avisar |
 | **Artefatos gerados** | `.exe`, `.zip`, `Ponto-Digital-SHA256-1.0.3.txt` |
