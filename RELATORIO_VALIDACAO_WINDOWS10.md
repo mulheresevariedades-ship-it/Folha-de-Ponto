@@ -43,6 +43,11 @@ o `node.exe` embutido sob `%LOCALAPPDATA%` e o comportamento após reiniciar a V
 O arquivo `dist-installer/Ponto-Digital-SHA256-1.0.3.txt` contém os dois hashes
 no formato usado por `sha256sum`/`Get-FileHash`.
 
+> Os hashes acima são dos artefatos gerados e validados **localmente** nesta
+> máquina. O build do GitHub Actions gera os próprios binários (o NSIS não é
+> reproduzível byte a byte) e publica um `Ponto-Digital-SHA256-1.0.3.txt`
+> correspondente. Ao baixar, compare sempre com o hash anexado à release.
+
 **Assinatura:** `Get-AuthenticodeSignature` retornou **`NotSigned`**. O Windows
 pode exibir "O Windows protegeu o computador" (SmartScreen) na primeira execução.
 O procedimento correto é **Mais informações → Executar assim mesmo**; não é
@@ -159,6 +164,20 @@ foi feito no host Windows 11 — **não substitui** a VM.
    passo da VM e caminho real dos dados (`data\banco`, PDFs em
    `data\Folhas_AAAA-MM`, `data\uploads`).
 4. **Roteiro** `APRESENTACAO_WINDOWS10_VM.md` criado (≈10 min, com contingência).
+5. **Runtime embutido do Node (`scripts/portable/node-runtime.mjs`)** — o
+   primeiro build da tag `v1.0.3` no GitHub Actions falhou ao extrair o
+   `node.exe` do ZIP oficial (o `Expand-Archive` terminou sem erro e sem o
+   executável). Correções:
+   - o ZIP baixado passou a ser validado (assinatura `PK`, tamanho mínimo) e um
+     ZIP inválido é descartado, não reutilizado do cache;
+   - extração tenta `Expand-Archive` e, se não achar `node.exe`, tenta `tar` e
+     procura o executável recursivamente;
+   - se o download/extrator falhar, o build usa o próprio Node que o executa
+     (Windows, versão 22+) em vez de quebrar a release;
+   - a pasta temporária de extração é removida após o uso, deixando no cache
+     apenas o ZIP válido.
+   Testado localmente com cache limpo (Node v24.12.0) e com ZIP corrompido
+   (fallback para o Node do build e recuperação no build seguinte).
 
 ---
 
