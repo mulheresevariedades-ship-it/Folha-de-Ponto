@@ -14,6 +14,24 @@
 > [github.com/.../releases/tag/v1.0.3](https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/tag/v1.0.3),
 > não como estável.
 
+> **Atualização 02/12/2026 08:30 — tentativa real de VM Windows 10 x64.**
+> A VM foi criada com QEMU 11.1 + WHPX, ISO oficial Windows 10 Enterprise
+> Evaluation 22H2 x64 (SHA-256 `ef731273…8d668`) e instalação não assistida. A
+> imagem do Windows **foi aplicada** (disco de 9,91 GiB), mas:
+> (a) o **WHPX travou no primeiro reboot** (`WHPX: Unexpected VP exit code 4`);
+> (b) ao cair para **TCG** (software), o **host suspendeu duas vezes** no meio
+> do boot (eventos Kernel-Power 42/107 às 23:43 e 07:57);
+> (c) o guest terminou na **tela de Recuperação do Windows** (“Windows didn’t
+> load correctly”), sem concluir o primeiro logon.
+> O disco de dados `PONTO_DATA` foi reconhecido pelo Windows, mas a pasta
+> `results/` ficou vazia — **nenhum teste automatizado chegou a rodar**.
+> Conclusão honesta: os 12 itens na VM Windows 10 estão **NÃO EXECUTADOS**.
+> Evidências no host: `C:\Users\Jasmine\vm-win10\logs\continuacao.log`,
+> `...\logs\boot1d-qemu-err.log`, `...\captures\rec-1.png`,
+> `...\captures\rec-2.png` e `...\vm\disk.qcow2` (9,91 GiB).
+> A release **permanece pré-release**. O roteiro de apresentação com o que está
+> realmente provado está em [`COLA_APRESENTACAO_15MIN.md`](COLA_APRESENTACAO_15MIN.md).
+
 ---
 
 ## 1. Ambiente real dos testes
