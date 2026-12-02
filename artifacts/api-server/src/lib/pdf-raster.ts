@@ -864,6 +864,11 @@ function composePage(
 ): { pixels: DecodedPixels; dpi: number } | null {
 	const usable = placements.filter((placement) => placement.width > 0 && placement.height > 0);
 	if (!usable.length) return null;
+	// O compositor em JavaScript puro só desenha amostras cruas. Imagens que só
+	// existem em JPEG (DCTDecode, por exemplo FlateDecode+DCTDecode, em que o
+	// JPEG vem dentro de Flate) seriam descartadas, gerando uma página em
+	// branco. Nesse caso devolvemos `null` para o PDFium renderizar a página.
+	if (usable.some((placement) => !placement.asset.samples && placement.asset.jpeg)) return null;
 	const pageArea = Math.max(1, pageWidth * pageHeight);
 	const dominant = usable.reduce((best, placement) =>
 		placement.width * placement.height > best.width * best.height ? placement : best,

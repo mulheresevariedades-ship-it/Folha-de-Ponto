@@ -81,4 +81,17 @@ describe("extractPageRaster", () => {
 	it("devolve null para um arquivo que nÃ£o Ã© PDF", async () => {
 		assert.ok((await extractPageRaster(Buffer.from("isto nao e um pdf"), 1)) === null);
 	});
+
+	it("não gera página em branco quando a imagem é só JPEG (DCTDecode) e não cobre a página inteira", async () => {
+		// Regressão: composePage só desenhava amostras cruas; imagem só-JPEG era
+		// descartada e saía uma página branca. Agora cai para o PDFium.
+		const document = await PDFDocument.create();
+		const page = document.addPage([595.28, 841.89]);
+		const image = await document.embedJpg(await readFile(path.join(fixtures, "folha-digitalizada.jpg")));
+		page.drawImage(image, { x: 40, y: 200, width: 500, height: 500 }); // cobertura < 80%
+		const pdf = Buffer.from(await document.save());
+		const raster = await extractPageRaster(pdf, 1);
+		assert.ok(raster, "deveria produzir imagem");
+		assert.ok(raster!.bytes.length > 50_000, `página em branco? bytes=${raster!.bytes.length}`);
+	});
 });

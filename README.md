@@ -675,3 +675,8 @@ pnpm --filter @workspace/api-server run build
 ```
 
 **Como executar:** basta executar o launcher do pacote `dist-portable`. NÃ£o requer Node, pnpm, npm, VS Code ou internet. O banco PGlite Ã© criado automaticamente no diretÃ³rio de dados do usuÃ¡rio.
+
+## Correção de OCR para PDFs digitalizados (FlateDecode + DCTDecode)
+
+Bug reproduzido e corrigido em rtifacts/api-server/src/lib/pdf-raster.ts: a extração de página descartava imagens **só-JPEG** (DCTDecode, inclusive **JPEG dentro de FlateDecode**, como nos PDFs digitalizados da DIGEP), gerando uma página **em branco** e **OCR vazio**. composePage agora devolve 
+ull nesse caso e a página é renderizada pelo **PDFium** (WASM embarcado, sem Poppler). **OCR_MIN_CONFIDENCE não foi rebaixado**; confiança baixa continua marcando **revisão manual**; nada é inventado. Teste de regressão em pdf-raster.test.ts. Evidência detalhada em RELATORIO_TESTES_OCR_COMPLETO.md. **v1.0.3 não sobrescrita; v1.0.4 não publicada.**
