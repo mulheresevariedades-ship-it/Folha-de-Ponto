@@ -9,8 +9,10 @@
 > o OCR, a API, a interface Electron e o encerramento/persistência foram
 > **executados e aprovados em Windows 11 Pro (build 26300)**; a **validação
 > manual em VM Windows 10 x64 NÃO foi executada** nesta rodada (não havia VM
-> Windows 10 disponível). Por isso a release é publicada como **candidata
-> (pré-release)**, não como estável.
+> Windows 10 disponível). Por isso a release foi publicada como **candidata
+> (pré-release)** em
+> [github.com/.../releases/tag/v1.0.3](https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/tag/v1.0.3),
+> não como estável.
 
 ---
 
@@ -190,13 +192,44 @@ foi feito no host Windows 11 — **não substitui** a VM.
 | **Itens do checklist Win10 aprovados** | **0 de 12** |
 | **Assinatura de código** | **AUSENTE (`NotSigned`)** — SmartScreen pode avisar |
 | **Artefatos gerados** | `.exe`, `.zip`, `Ponto-Digital-SHA256-1.0.3.txt` |
-| **Status de publicação recomendado** | **PRÉ-RELEASE / CANDIDATO** (não publicar como estável antes da VM Win10) |
+| **Status de publicação** | **PUBLICADA como pré-release / candidata** em 02/12/2026 (não estável enquanto a VM Win10 não for validada) |
 | **Risco residual** | Médio — falta a execução real em Windows 10 (SmartScreen, atalhos NSIS, offline e reboot) |
 | **Recomendação para 02/12/2026** | Instalar o `.exe` na VM Windows 10, executar os 12 itens e preencher a coluna *Resultado* de `docs/VM-WINDOWS10.md` **antes** da apresentação |
 
 ---
 
-## 8. Como repetir a validação
+## 8. Publicação no GitHub (release candidata)
+
+A release foi gerada pelo workflow **Instalador Windows** do GitHub Actions a
+partir da tag `v1.0.3` (commit `116c7fa`), com **pré-release** habilitada.
+
+- **Página:** https://github.com/mulheresevariedades-ship-it/Folha-de-Ponto/releases/tag/v1.0.3
+- **Workflows:** push da `main` e tag `v1.0.3` — ambos **success**.
+- **Smoke test no runner Windows:** 3/3 execuções aprovadas (instalado 1,
+  instalado 2 e ZIP portátil), com healthcheck, UI montada, banco criado e
+  encerramento gracioso.
+- **Runtime embutido no CI:** Node **v24.12.0** (download oficial; o fallback
+  não foi necessário).
+- **Assinatura:** `NotSigned` (sem certificado; SmartScreen pode avisar).
+
+Artefatos publicados (hashes gerados pelo próprio CI):
+
+| Arquivo | Tamanho | SHA-256 |
+| --- | --- | --- |
+| `Ponto-Digital-Setup-1.0.3.exe` | 157.991.070 bytes | `7662a94b00097748b4b67984f3eaa44ccc0423c3f59a524ffa78fb4f44b56154` |
+| `Ponto-Digital-Windows-v1.0.3.zip` | 226.642.407 bytes | `52626f29c26df7324a617830072de3dcd09353d0e3defa5a9c54c9f3ddf6dc8a` |
+
+O arquivo `Ponto-Digital-SHA256-1.0.3.txt` anexado à release contém exatamente
+esses dois hashes (conferido contra o `digest` dos assets na API do GitHub).
+
+> **Por que os hashes diferem dos locais?** O NSIS e o ZIP não são reprodutíveis
+> byte a byte (timestamps/ordem de arquivos). Os artefatos da release são os do
+> CI e devem ser verificados pelo `Ponto-Digital-SHA256-1.0.3.txt` publicado
+> junto deles — não pelo hash local desta máquina.
+
+---
+
+## 9. Como repetir a validação
 
 ```powershell
 # Na raiz do repositório, com Node 22+ no PATH:
