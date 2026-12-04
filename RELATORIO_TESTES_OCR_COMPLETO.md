@@ -89,18 +89,26 @@ Build `node scripts/portable/package.mjs` → `dist-portable` (com minha correç
 
 ## 5. Duplicidade
 
-- `duplicateInUpload` (mesma `duplicateKey` repetida no mesmo lote) e `alreadyArchived` (`sourceFingerprint`/`personKey|competency` já arquivados) existem.
-- **Causa reproduzida:** `const duplicateKey = competency ? `${personKey}|${competency}` : ""`. **Como `competency` vem vazio (§4), `duplicateKey=""` e a duplicidade fica desligada.** PDF3 ("Tratamento de duplicidade") contém páginas repetidas de PDF2, mas `duplicateCount=0`, `duplicateInUpload=0`, `duplicate=false`.
-- **Status:** tratamento **parcial**: implementado, mas **não verificável como APROVADO** com estes arquivos porque a competência não é detectada; **arquivamento + reenvio** com `alreadyArchived` **não foi executado ponta-a-ponta** (não arquivei antes de re-preview).
-- **PDF3 arquivado corretamente? NÃO EXECUTADO** (não chamei `POST /api/batches`, só `/preview`). PDF1 também só `/preview`.
+- Mecanismos no código: `duplicateInUpload` (`duplicateKey` repetida no lote), `alreadyByFingerprint` (`sha256(PDF)|página`), `alreadyArchived` (`duplicateKey personKey|competency` **OU** `sourceFingerprint` já arquivado).
+- **`const duplicateKey = competency ? `${personKey}|${competency}` : ""`.** **Sem competência e sem `fallbackCompetency`, `duplicateKey=""`.** Mas `alreadyByFingerprint` funciona sem competência, e `duplicateKey` funciona com `fallbackCompetency`.
+- **Nossa afirmação anterior "duplicidade desligada" estava INCOMPLETA.** Resultado real ponta-a-ponta (app construído + PGlite + lease):
+  1. **PDF2+PDF3 no mesmo lote, sem fallback:** `duplicateCount=0`. (confirma `duplicateKey=""`.)
+  2. **Re-preview do mesmo PDF1 após arquivar PDF1 (mesmo arquivo/bytes):** `duplicateCount=7`, `duplicate=true`, `duplicateReason="mesma página já arquivada (mesmo PDF e página)"`. **APROVADO.**
+  3. **Arquivar PDF2 + preview PDF3 com mesmo `fallbackCompetency=2026-10`:** PDF3 = arquivo diferente, OCR igual a PDF2, **mas** `duplicateCount=4`, `newCount=0`, `duplicateReason="já arquivada para esta pessoa e competência"`. **APROVADO.** (PDF3 pág.1 OCR idêntico a PDF2 pág.1; páginas de PDF3 repetem PDF2.)
+- **Arquivamento correto — executado:** `POST /api/batches`:
+  - sem competência: **HTTP 422** (`unidentifiedCount`); `fallbackCompetency` inválido → 422;
+  - `fallbackCompetency=2026-10` + `confirmFallback=true` (422 `requiresFallbackConfirmation` antes) → **HTTP 201**; `created=7` (PDF1), `created=9` (PDF2); `competencyDetected=false`, `competencySource=fallback`, **`needsReview=true`** (confiança<85); pasta `Folhas_2026-10`; `sourceFingerprint`, `personCompetencyKey`.
+- **Recuperação — executado:** `GET /api/timesheets?competency=2026-10` → 200 (`total=16`, PDF3 skipped); `GET /api/timesheets/:id/file` → **200 `application/pdf`** (134586 bytes; não reproduzo o arquivo). **APROVADO.**
+- **PDF3 arquivado?** PDF3 **não cria novos** (duplicado; `skipped`, `duplicatesInBatch`), mas PDF1+PDF2 arquivados. PDF3 duplicidade **APROVADO** quando PDF2 arquivado + mesma competência; **FALHOU** só no modo sem `fallbackCompetency`.
+- **Competência não é inventada;** `needsReview=true` permanece; operador confirma; **não rebaixo threshold.**
 
 ---
 
 ## 6. Funcionalidades — honesto sobre o que foi testado
 
-**Aprovado nesta rodada:** inicialização Tesseract; por/eng; worker; timeout/motor (lógica existente + testes); **rasterização scanned (JPEG/Flate→PDFium)**; **OCR scanned por página**; páginas múltiplas; baixa qualidade→`lowConfidence`→revisão; `ocrUnavailable`+motivo; **`POST /api/batches/preview` real**; integração `readPageText`+reconhecimento; **98 + 20 testes**; **typecheck**; **offline no portátil** (OCR 2 modelos locais, sem internet).
+**Aprovado nesta rodada:** inicialização Tesseract; por/eng; worker; timeout/motor (lógica existente + testes); **rasterização scanned (JPEG/Flate→PDFium)**; **OCR scanned por página**; páginas múltiplas; baixa qualidade→`lowConfidence`→revisão; `ocrUnavailable`+motivo; **`POST /api/batches/preview` real**; integração `readPageText`+reconhecimento; **98 + 20 testes**; **typecheck**; **offline no portátil** (OCR 2 modelos locais, sem internet); **arquivamento `POST /api/batches` (201; 422 sem competência; `fallbackCompetency`+`confirmFallback`)**; **duplicidade** (`alreadyByFingerprint`, `alreadyArchived`, PDF3 após PDF2, mesmo PDF reenviado); **recuperação `/api/timesheets` + `/:id/file` (PDF)**; **histórico** (listagem `total=16`, `sourceFingerprint`, `personCompetencyKey`).
 
-**NÃO reproduzido / NÃO EXECUTADO (não afirmo):** UI por **navegador** ponta-a-ponta (selecionar→enviar→analisar→corrigir→confirmar→consultar); **app desktop Electron** com esta correção (testes unitários 20/20, sem instalar); **Win10/Win11 VM com esta correção** (VM Win10 validada antes com v1.0.3 **sem** esta mudança; estado anterior honesto permanece); **arquivamento/substituição/histórico**; **`scripts/desktop/smoke-test-installed.ps1`** e **`validate-installed.mjs`**; **Excel** (`xlsx` import servidores/calendário) **nesta rodada**; **Geração de PDF**; **Faltantes**; **Despachos/SMTP** (não envio e-mail real); **Auditoria**; **persistência após reboot** com esta mudança; **CCITTFaxDecode/JBIG2/JPX** reais da DIGEP (os 3 PDFs usam `/FlateDecode /DCTDecode`; suporte a `CCITTFaxDecode`/`JBIG2Decode`/`JPXDecode`→PDFium existe no código, mas **não foi provado** com arquivo real); **orientação/rotação** (rotação 0 nestes; `swap` existe).
+**NÃO reproduzido / NÃO EXECUTADO (não afirmo):** UI por **navegador** ponta-a-ponta (selecionar→enviar→analisar→corrigir→confirmar→consultar); **app desktop Electron** com esta correção (testes unitários 20/20, sem instalar); **Win10/Win11 VM com esta correção** (VM Win10 validada antes com v1.0.3 **sem** esta mudança; estado anterior honesto permanece); **substituição de arquivo (`replaceDuplicates`) não testada**; **`scripts/desktop/smoke-test-installed.ps1`** e **`validate-installed.mjs`**; **Excel** (`xlsx` import servidores/calendário) **nesta rodada**; **Geração de PDF**; **Faltantes**; **Despachos/SMTP** (não envio e-mail real); **Auditoria**; **persistência após reboot** com esta mudança; **CCITTFaxDecode/JBIG2/JPX** reais da DIGEP (os 3 PDFs usam `/FlateDecode /DCTDecode`; suporte a `CCITTFaxDecode`/`JBIG2Decode`/`JPXDecode`→PDFium existe no código, mas **não foi provado** com arquivo real); **orientação/rotação** (rotação 0 nestes; `swap` existe).
 
 **Seções de sistema (Dashboard/Servidores/Calendário/Folhas/Faltantes/Despachos/Auditoria/Segurança/offline):** presença por código + **98 testes integração**; **não** executados pela UI nesta rodada; **sem login** (não há); nada a adicionar. **NÃO PUBLICAR dados da DIGEP.**
 
@@ -124,10 +132,30 @@ Build `node scripts/portable/package.mjs` → `dist-portable` (com minha correç
 ## 9. Limitações conhecidas (não resolvidas aqui)
 
 1. **Confiança ~46–58** nas digitalizações DIGEP < `OCR_MIN_CONFIDENCE=60` e `<85` → `lowConfidence`/`needsReview`. Correto, mas **acurácia limitada pela qualidade do scan**; **não** reduzi threshold. (Pré-processamento adicional de imagem não foi implementado nem medido; honesto.)
-2. **Competência não impressa** nessas páginas → `competencyDetected=false`; **duplicidade depende de competência** → desligada. **Achado real** para produto/operação (sugestão, não aplicada: detectar competência pela grade/rodapé ou pedir `fallbackCompetency`; relaxar `duplicateKey` por `personKey+sourceFingerprint`). **Não implementado** (mudaria regra de negócio).
+2. **Competência não impressa** nessas páginas → `competencyDetected=false`. Duplicidade **não** fica totalmente desligada (`alreadyByFingerprint`; `fallbackCompetency` habilita `duplicateKey`); ver §5. `duplicateKey=""` **só** sem competência/fallback. (`alreadyByFingerprint` usa `sourceFingerprint`, não `personKey`.)
 3. **Ruído de OCR** na grade de dias e no cabeçalho (CCITT/scan) → campos vão para **conferência manual**.
 4. **`pnpm` não vinha no PATH**; instalei global; engine quer **Node 24** (repo `.nvmrc`), rodou em 22/26 com aviso.
-5. **Não testado** CCITT/JBIG2/JPX reais, rotação, Win10 com esta correção, UI navegador, SMTP, arquivamento.
+5. **Não testado** CCITT/JBIG2/JPX reais, rotação, Win10 com esta correção, UI navegador, SMTP. (Arquivamento/duplicidade/recuperação **foram testados**, §5.)
+
+---
+
+## Tabela obrigatória (status + evidência; sem dados pessoais)
+
+| Teste | Esperado | Obtido | Status | Evidência |
+|---|---|---|---|---|
+| OCR PDF 1 — 7 páginas | Leitura e identificação | 7/7 OCR não-vazio; nome/matrícula na maioria; competência não impressa; conf ~48–58→revisão; arquivado (`created=7`); `/preview` 200 | **APROVADO** (OCR+identificação parcial; revisão manual) | `extractPageRasterDetailed`+`recognizeImage`; `POST /api/batches/preview`; `POST /api/batches` 201; regressão `pdf-raster.test.ts` |
+| OCR PDF 2 — 9 páginas | Leitura e identificação | 9/9 OCR não-vazio; nome/matrícula; competência não impressa; conf ~46–55→revisão; arquivado (`created=9`) | **APROVADO** (OCR+identificação parcial; revisão manual) | idem; `GET /api/timesheets total=16` |
+| OCR PDF 3 — 4 páginas | Leitura e duplicidade | 4/4 OCR não-vazio; **repete PDF2**; duplicidade `duplicateCount=4` após PDF2+mesma competência; não cria novos; `skipped` | **APROVADO** (OCR + duplicidade; **com** `fallbackCompetency`+confirmação) | `POST /api/batches/preview`; `duplicateReason`; `sourceFingerprint`; PDF3p1==PDF2p1 |
+| Importação Excel | Dados corretos | `xlsx` import servidores/calendário por código + testes; **não executado nesta rodada com os XLSX da DIGEP** | **NÃO EXECUTADO** | rota `/api/employees/import`, `/api/calendar/import`; `98/98` integração; pacote `1/2/3` não carregado aqui |
+| Cadastro | Salvar e consultar | API servidores + testes integração; **não por UI navegador**; servidores destes PDFs não inseridos manualmente aqui | **NÃO EXECUTADO** (só testes) | `/api/employees`, `98/98`, `sem login` |
+| Calendário | Datas corretas | `xlsx` `1 - Feriados…` por código + testes `/api/calendar/import`; **não executado com o arquivo da DIGEP**; `Dia 7, Feriado Nacional` visto no OCR | **NÃO EXECUTADO** (só testes) | `calendar.test`, `98/98`; rota `/api/calendar/import` |
+| Folhas | Gerar e arquivar | **Arquivar executado** (201, `Folhas_2026-10`, `/:id/file` PDF); **geração de PDF não executada nesta rodada**; **substituição `replaceDuplicates` não testada** | **Parcial** | `POST /api/batches`; `GET /api/timesheets/:id/file`; `/api/timesheets/generate` por código |
+| Faltantes | Identificar ausência | `/api/timesheets/missing` por código + testes; **não executado pela UI/estes dados** | **NÃO EXECUTADO** | `98/98`; rota `timesheets/missing` |
+| Despachos | Registrar operações | `/api/dispatches`, regras, SMTP-off, reenvio, anti-duplicidade por código + testes; **não executado; nenhum e-mail enviado** | **NÃO EXECUTADO** | `98/98`; **sem envio real** |
+| Auditoria | Registrar eventos | `recordAudit` (`folha_processada`,…) + testes; **não verificada persistência ponta-a-ponta por UI** | **NÃO EXECUTADO** (só testes) | `audit.ts`, `98/98` |
+| Versão web | Fluxos funcionais | API real (PGlite, `/preview`, `/batches`, `/timesheets`, `/file`, `/healthz`, lock); **frontend navegador NÃO executado**; **sem login** | **Parcial** | `dist-portable`, `curl`, `98/98`; UI não |
+| Windows desktop | Fluxos funcionais | `@workspace/desktop test` **20/20**; **não instalado/revalidado com esta mudança**; `smoke-test-installed`/`validate-installed` **não executados** | **Parcial** | `20/20`; v1.0.3 instalada antes sem fix |
+| VM Windows 10 | Execução real | Win10 22H2 VM testada **antes com v1.0.3 sem esta mudança**; **não revalidada com este fix**; WHPX falha/TCG lento anterior | **NÃO EXECUTADO** (com esta correção) | `RELATORIO_VALIDACAO_WINDOWS10.md` (honesto anterior) |
 
 ---
 
