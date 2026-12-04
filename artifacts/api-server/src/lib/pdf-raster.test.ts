@@ -3,8 +3,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { PDFDocument, StandardFonts } from "pdf-lib";
-import { extractPageRaster } from "./pdf-raster";
+import { deflateSync } from "node:zlib";
+import { PDFDocument, PDFName, PDFRawStream, StandardFonts } from "pdf-lib";
+import { encodePng, extractPageHeaderRaster, extractPageRaster } from "./pdf-raster";
 
 const fixtures = path.join(path.dirname(fileURLToPath(import.meta.url)), "fixtures");
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -32,6 +33,46 @@ async function textOnlyPdf() {
 	const font = await document.embedFont(StandardFonts.Helvetica);
 	page.drawText("FOLHA DE PONTO - Competencia: 01/2027", { x: 60, y: 780, size: 14, font });
 	return Buffer.from(await document.save());
+}
+
+/**
+ * Página digitalizada como os PDFs reais da DIGEP: o JPEG vem dentro de um
+ * fluxo Flate (`/Filter [/FlateDecode /DCTDecode]`). O compositor antigo não
+ * desenhava nada nesse caso e o OCR recebia uma página em branco.
+ */
+async function jpegInsideFlatePdf() {
+	const bytes = await readFile(path.join(fixtures, "folha-digitalizada.jpg"));
+	const document = await PDFDocument.create();
+	const page = document.addPage([595.28, 841.89]);
+	const jpeg = await document.embedJpg(bytes);
+	const dict = document.context.obj({
+		Type: "XObject",
+		Subtype: "Image",
+		Width: jpeg.width,
+		Height: jpeg.height,
+		ColorSpace: "DeviceRGB",
+		BitsPerComponent: 8,
+		Filter: ["FlateDecode", "DCTDecode"],
+	});
+	const image = document.context.register(PDFRawStream.of(dict, deflateSync(bytes)));
+	// Duas imagens na página: o atalho de "página inteira é um JPEG" não vale,
+	// então o compositor em JavaScript é chamado — era ele que devolvia branco.
+	page.node.setXObject(PDFName.of("X1"), image);
+	page.node.setXObject(PDFName.of("X2"), image);
+	const content = document.context.register(
+		document.context.flateStream("q 595.28 0 0 421 0 421 cm /X1 Do Q q 595.28 0 0 420 0 0 cm /X2 Do Q"),
+	);
+	page.node.addContentStream(content);
+	return Buffer.from(await document.save());
+}
+
+/** O PNG é uma tela inteiramente branca? (só pode ter saído do compositor vazio). */
+function isBlankPng(bytes: Buffer, width: number, height: number): boolean {
+	for (const channels of [1, 3] as const) {
+		const white = encodePng({ width, height, channels, data: new Uint8Array(width * height * channels).fill(255) });
+		if (bytes.equals(white)) return true;
+	}
+	return false;
 }
 
 describe("extractPageRaster", () => {
@@ -82,16 +123,26 @@ describe("extractPageRaster", () => {
 		assert.ok((await extractPageRaster(Buffer.from("isto nao e um pdf"), 1)) === null);
 	});
 
-	it("n�o gera p�gina em branco quando a imagem � s� JPEG (DCTDecode) e n�o cobre a p�gina inteira", async () => {
-		// Regress�o: composePage s� desenhava amostras cruas; imagem s�-JPEG era
-		// descartada e sa�a uma p�gina branca. Agora cai para o PDFium.
-		const document = await PDFDocument.create();
-		const page = document.addPage([595.28, 841.89]);
-		const image = await document.embedJpg(await readFile(path.join(fixtures, "folha-digitalizada.jpg")));
-		page.drawImage(image, { x: 40, y: 200, width: 500, height: 500 }); // cobertura < 80%
-		const pdf = Buffer.from(await document.save());
+	it("não entrega página em branco quando o JPEG está dentro de Flate", async () => {
+		const pdf = await jpegInsideFlatePdf();
 		const raster = await extractPageRaster(pdf, 1);
-		assert.ok(raster, "deveria produzir imagem");
-		assert.ok(raster!.bytes.length > 50_000, `p�gina em branco? bytes=${raster!.bytes.length}`);
+		assert.ok(raster, "a página deve ser renderizada pelo PDFium");
+		assert.ok(
+			!isBlankPng(raster.bytes, raster.width, raster.height),
+			"o OCR não pode receber uma página em branco (regressão do compositor)",
+		);
+		assert.ok(raster.width > 1000, "o PDFium renderiza em resolução de leitura (180 DPI)");
+	});
+
+	it("recorta só o cabeçalho da página (faixa superior)", async () => {
+		const pdf = await scannedPdf();
+		const header = await extractPageHeaderRaster(pdf, 1);
+		assert.ok(header, "o cabeçalho deve ser renderizado");
+		// Cabeçalho = faixa superior (30%) da página A4, renderizada em alta
+		// resolução para o OCR não confundir dígitos parecidos (1/7, 5/6).
+		assert.ok(header.width >= 1487, `largura inesperada: ${header.width}`);
+		assert.ok(header.height > 500 && header.height < header.width, `altura inesperada do cabeçalho: ${header.height}`);
+		assert.ok(header.dpi >= 240, `DPI insuficiente para leitura de matrícula: ${header.dpi}`);
+		assert.ok(header.bytes.subarray(0, 8).equals(PNG_SIGNATURE));
 	});
 });

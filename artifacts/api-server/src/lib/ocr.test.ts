@@ -6,10 +6,11 @@ import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PSM } from "tesseract.js";
 import { extractPageRaster } from "./pdf-raster";
 import { readPageText } from "./pdf-page-text";
 import { extractPdfPageTexts } from "./pdf-text";
-import { ocrDiagnostics, pastasTessdata, pastasWorkerOcr, recognizeImage, terminateOcr } from "./ocr";
+import { ocrDiagnostics, pastasTessdata, pastasWorkerOcr, recognizeImage, terminateOcr, mergeOcrPasses } from "./ocr";
 import { competencyFromContent, matriculaFromContent, nameFromContent } from "./timesheet-files";
 
 /**
@@ -57,6 +58,59 @@ const PNG_MINIMO = Buffer.from(
 	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
 	"base64",
 );
+
+describe("junção das passadas do OCR", () => {
+	it("junta o que cada passada leu, sem repetir linha", () => {
+		const outcome = mergeOcrPasses([
+			{
+				label: "bloco",
+				psm: PSM.SINGLE_BLOCK,
+				confidence: 52,
+				text: "NOME DO SERVIDOR: JAYME MILANEZI JUNIOR\nMATRÍCULA: 02546450",
+			},
+			{
+				label: "automatico",
+				psm: PSM.AUTO,
+				confidence: 88,
+				text: "REGISTRO DE FREQUÊNCIA REFERÊNCIA: SETEMBRO/2026\nNOME DO SERVIDOR: JAYME MILANEZI JUNIOR",
+			},
+		]);
+		assert.equal(outcome.confidence, 88, "a confiança é a da melhor passada");
+		assert.match(outcome.text, /MATRÍCULA: 02546450/);
+		assert.match(outcome.text, /REFERÊNCIA: SETEMBRO\/2026/);
+		assert.equal(
+			outcome.text.match(/NOME DO SERVIDOR/g)?.length,
+			1,
+			"a linha repetida nas duas passadas aparece uma vez só",
+		);
+		assert.equal(competencyFromContent(outcome.text), "2026-09");
+		assert.equal(matriculaFromContent(outcome.text), "02546450");
+		assert.deepEqual(outcome.conflicts ?? [], []);
+	});
+
+	it("registra conflito quando as passadas leem matrículas diferentes", () => {
+		const outcome = mergeOcrPasses([
+			{ label: "bloco", psm: PSM.SINGLE_BLOCK, confidence: 48, text: "MATRÍCULA: 17287758" },
+			{ label: "automatico", psm: PSM.AUTO, confidence: 92, text: "MATRÍCULA: 17287759" },
+		]);
+		const conflicts = outcome.conflicts ?? [];
+		assert.equal(conflicts.length, 1);
+		assert.match(conflicts[0] ?? "", /matrícula/);
+		assert.match(conflicts[0] ?? "", /17287758/);
+		assert.match(conflicts[0] ?? "", /17287759/);
+	});
+
+	it("não inventa campo quando nenhuma passada leu nada", () => {
+		const outcome = mergeOcrPasses([
+			{ label: "bloco", psm: PSM.SINGLE_BLOCK, confidence: 0, text: "   " },
+			{ label: "automatico", psm: PSM.AUTO, confidence: 0, text: "" },
+		]);
+		assert.equal(outcome.text, "");
+		assert.equal(outcome.confidence, 0);
+		assert.deepEqual(outcome.conflicts ?? [], []);
+		assert.equal(matriculaFromContent(outcome.text), null);
+	});
+});
 
 describe("OCR de PDF digitalizado", { skip: ignorar ? "desligado por PONTO_OCR_TEST=0" : false }, () => {
 	after(async () => {

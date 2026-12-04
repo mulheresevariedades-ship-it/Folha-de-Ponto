@@ -69,6 +69,13 @@ const MIN_DPI = 100;
 const MAX_DPI = 300;
 /** Fração da página que a imagem precisa cobrir para ser tratada como digitalização. */
 const FULL_PAGE_COVERAGE = 0.8;
+/**
+ * Faixa superior usada para ler o cabeçalho da folha (nome, matrícula,
+ * competência) sem a grade da tabela atrapalhar o OCR.
+ */
+export const HEADER_FRACTION = 0.35;
+/** Resolução do cabeçalho: maior que a página inteira para não confundir dígitos. */
+const HEADER_DPI = 300;
 
 /* ------------------------------------------------------------------ *
  * Matrizes
@@ -883,6 +890,7 @@ function composePage(
 	const canvasWidth = Math.max(1, Math.round((pageWidth * dpi) / 72));
 	const canvasHeight = Math.max(1, Math.round((pageHeight * dpi) / 72));
 	const canvas = new Uint8Array(canvasWidth * canvasHeight * 3).fill(255);
+	let drawn = 0;
 
 	for (const placement of usable) {
 		const expanded = placement.asset.samples
@@ -921,7 +929,13 @@ function composePage(
 				canvas[offset + 2] = sample.b;
 			}
 		}
+		drawn += 1;
 	}
+
+	// Nada foi desenhado: uma tela em branco não serve para o OCR. Devolve
+	// `null` para o chamador tentar o PDFium, em vez de entregar uma página
+	// vazia que o Tesseract leria como "nenhum texto".
+	if (!drawn) return null;
 
 	// Converte para cinza quando a página for monocromática.
 	let monochrome = true;
@@ -979,26 +993,34 @@ function rgbaToPng(data: Uint8Array, width: number, height: number): Buffer {
 }
 
 /**
- * Renderiza a página inteira com o PDFium.
+ * Renderiza a página com o PDFium, opcionalmente só a faixa superior.
  *
  * Devolve `null` quando o PDFium não conseguiu abrir/renderizar a página — o
  * chamador então registra o motivo específico e manda a folha para revisão.
  */
-async function renderWithPdfium(buffer: Buffer, pageNumber: number): Promise<PageRaster | null> {
+async function renderWithPdfium(
+	buffer: Buffer,
+	pageNumber: number,
+	topFraction?: number,
+): Promise<PageRaster | null> {
 	let document: PDFiumDocument | null = null;
 	let page: PDFiumPage | null = null;
 	try {
 		const library = await loadPdfium();
 		document = await library.loadDocument(buffer);
 		page = document.getPage(pageNumber - 1);
-		const rendered = await page.render({ scale: PDFIUM_DPI / 72 });
+		const dpi = topFraction === undefined ? PDFIUM_DPI : HEADER_DPI;
+		const rendered = await page.render({ scale: dpi / 72 });
 		if (!rendered.width || !rendered.height || rendered.data.length < rendered.width * rendered.height * 4) return null;
+		const fraction = topFraction === undefined ? 1 : Math.min(1, Math.max(0.05, topFraction));
+		const height = Math.max(1, Math.round(rendered.height * fraction));
+		const data = fraction === 1 ? rendered.data : rendered.data.subarray(0, rendered.width * height * 4);
 		return {
-			bytes: rgbaToPng(rendered.data, rendered.width, rendered.height),
+			bytes: rgbaToPng(data, rendered.width, height),
 			format: "png",
 			width: rendered.width,
-			height: rendered.height,
-			dpi: PDFIUM_DPI,
+			height,
+			dpi,
 		};
 	} catch {
 		return null;
@@ -1010,6 +1032,22 @@ async function renderWithPdfium(buffer: Buffer, pageNumber: number): Promise<Pag
 		}
 		document?.destroy();
 	}
+}
+
+/**
+ * Faixa superior da página (cabeçalho), onde ficam nome, matrícula e
+ * competência na folha de ponto.
+ *
+ * O OCR do cabeçalho é rápido e certeiro: sem a grade do formulário, o
+ * Tesseract não perde tempo com o corpo da tabela. Quando o cabeçalho não é
+ * reconhecido, o chamador volta para a página inteira.
+ */
+export async function extractPageHeaderRaster(
+	buffer: Buffer,
+	pageNumber: number,
+	fraction = HEADER_FRACTION,
+): Promise<PageRaster | null> {
+	return renderWithPdfium(buffer, pageNumber, fraction);
 }
 
 /**

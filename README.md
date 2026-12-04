@@ -6,10 +6,11 @@ Sistema desktop para **arquivo, conferência, revisão e despacho de folhas de p
 
 ## Status para apresentação acadêmica (Windows 10 VM)
 
-- **Versão do app desktop:** `1.0.2` (`desktop/package.json`)
+- **Versão do app desktop:** `1.0.3` (`desktop/package.json`)
 - **Alvo:** Windows 10 x64, execução local, offline após instalação
-- **Instalador esperado:** `dist-installer/Ponto-Digital-Setup-1.0.2.exe`
+- **Instalador esperado:** `dist-installer/Ponto-Digital-Setup-1.0.3.exe`
 - **Validação em VM Windows 10:** **não declarada como aprovada automaticamente neste ambiente**. Este workspace executou testes automatizados e smoke tests locais em Windows; a validação final deve ser feita na VM Windows 10 conforme `INSTRUCOES_VM_WINDOWS10.md` e registrada em `RELATORIO_TESTES.md`.
+- **Correção de OCR e validação ponta a ponta:** resultados, evidências e pendências em `RELATORIO_TESTES_OCR_COMPLETO.md` (atualizado em 04/12/2026; v1.0.4 ainda **não** publicada).
 
 ## Tecnologias
 

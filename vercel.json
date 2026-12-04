@@ -12,7 +12,8 @@
   ],
   "functions": {
     "api/index.js": {
-      "includeFiles": "artifacts/api-server/dist/ocr/**"
+      "includeFiles": "artifacts/api-server/dist/ocr/**",
+      "maxDuration": 60
     }
   },
   "build": {

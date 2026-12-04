@@ -10,7 +10,6 @@ import { db, batches, employees, timesheets } from "@workspace/db";
 import { recordAudit, normalizeSearch } from "../lib/audit";
 import { archiveStore, toArchiveKey, type ArchiveStore } from "../lib/archive-store";
 import {
-	competencyFromContent,
 	isValidCompetency,
 	matriculaFromContent,
 	monthFolderName,
@@ -20,7 +19,7 @@ import {
 } from "../lib/timesheet-files";
 import { assertPdfUpload } from "../lib/file-validation";
 import { extractPdfPageTexts } from "../lib/pdf-text";
-import { readPageText, type PageTextResult } from "../lib/pdf-page-text";
+import { competencyFromPage, readPageText, type PageTextResult } from "../lib/pdf-page-text";
 import { extractPageRasterDetailed } from "../lib/pdf-raster";
 import { recognizeImage } from "../lib/ocr";
 
@@ -66,6 +65,8 @@ type AnalysisEntry = {
 	ocrUnavailableReason: string | null;
 	ocrUnavailableDetail: string | null;
 	ocrLowConfidence: boolean;
+	/** Campos em que as passadas do OCR divergiram (vai para a nota da folha). */
+	ocrConflicts: string[];
 };
 type AnalysisError = { sourceFilename: string; pageNumber?: number; message: string };
 type FileResult = { sourceFilename: string; pages: number; status: "processado" | "erro"; message: string | null };
@@ -261,10 +262,10 @@ async function analyzeFiles(files: UploadedFile[], fallbackCompetency: string) {
 					const employee = matchedEmployee(text, detectedMatricula, detectedName, activeEmployees);
 					const name = employee?.name || detectedName || "";
 					const matricula = employee?.matricula || detectedMatricula;
-					const detectedCompetency = competencyFromContent(text);
-					// OCR com confiança baixa não decide a competência: a página vai
-					// para conferência manual em vez de receber um dado inventado.
-					const trustedCompetency = extracted.lowConfidence ? null : detectedCompetency;
+					// Leitura divergente ou fraca não decide a competência: a página
+					// vai para conferência manual em vez de receber um dado inventado.
+					// Um conflito só na matrícula não descarta a competência lida.
+					const trustedCompetency = competencyFromPage(extracted);
 					const competency = trustedCompetency ?? fallbackCompetency;
 					const competencyDetected = Boolean(trustedCompetency);
 					const personKey = employee
@@ -315,6 +316,7 @@ async function analyzeFiles(files: UploadedFile[], fallbackCompetency: string) {
 						ocrUnavailableReason: extracted.ocrUnavailableReason,
 						ocrUnavailableDetail: extracted.ocrUnavailableDetail,
 						ocrLowConfidence: extracted.lowConfidence,
+						ocrConflicts: extracted.ocrConflicts,
 					});
 					pages += 1;
 				} catch (error) {
@@ -358,6 +360,8 @@ function toPreview(entries: AnalysisEntry[], errors: AnalysisError[] = [], fileR
 			ocrUnavailable: entry.ocrUnavailable,
 			ocrUnavailableReason: entry.ocrUnavailableReason,
 			ocrUnavailableDetail: entry.ocrUnavailableDetail,
+			ocrLowConfidence: entry.ocrLowConfidence,
+			ocrConflicts: entry.ocrConflicts,
 		})),
 		newCount: entries.filter((entry) => !entry.duplicate).length,
 		duplicateCount,
@@ -445,9 +449,11 @@ async function saveEntry(entry: AnalysisEntry, replaceDuplicates: boolean, batch
 		const note = entry.needsReview
 			? entry.ocrUnavailable
 				? `OCR indisponível nesta página (${ocrReasonText(entry.ocrUnavailableReason)}${entry.ocrUnavailableDetail ? ` — ${entry.ocrUnavailableDetail}` : ""}); confira os dados manualmente.`
-				: entry.ocrLowConfidence
-					? "Leitura por OCR com confiança baixa; confirme nome, matrícula e competência."
-					: "Confirme nome, matrícula e competência antes de arquivar."
+				: entry.ocrConflicts.length
+					? `Leitura divergente do OCR (${entry.ocrConflicts.join("; ")}); confirme os dados antes de arquivar.`
+					: entry.ocrLowConfidence
+						? "Leitura por OCR com confiança baixa; confirme nome, matrícula e competência."
+						: "Confirme nome, matrícula e competência antes de arquivar."
 			: null;
 		try {
 			await db.transaction(async (tx) => {
@@ -500,9 +506,11 @@ async function saveEntry(entry: AnalysisEntry, replaceDuplicates: boolean, batch
 	const note = entry.needsReview
 		? entry.ocrUnavailable
 			? `OCR indisponível nesta página (${ocrReasonText(entry.ocrUnavailableReason)}${entry.ocrUnavailableDetail ? ` — ${entry.ocrUnavailableDetail}` : ""}); confira os dados manualmente.`
-			: entry.ocrLowConfidence
-				? "Leitura por OCR com confiança baixa; confirme nome, matrícula e competência."
-				: "Confirme nome, matrícula e competência antes de arquivar."
+			: entry.ocrConflicts.length
+				? `Leitura divergente do OCR (${entry.ocrConflicts.join("; ")}); confirme os dados antes de arquivar.`
+				: entry.ocrLowConfidence
+					? "Leitura por OCR com confiança baixa; confirme nome, matrícula e competência."
+					: "Confirme nome, matrícula e competência antes de arquivar."
 		: null;
 	try {
 		await db.transaction(async (tx) => {
